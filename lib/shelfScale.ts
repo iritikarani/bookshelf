@@ -10,7 +10,7 @@
  * screen then scrolls sideways.
  */
 export const CASE_REF = 1088; // bookcase width in reference px (desktop: 1152 page minus gutters)
-export const MIN_BOOK_SCALE = 0.55; // smallest the books are drawn on a phone (1 = desktop size)
+export const MIN_BOOK_SCALE = 0.8; // smallest the books are drawn on a phone (1 = desktop size). 0.8 = the old phone size, so spine titles stay readable
 export const FRAME = 18; // bookcase side panel
 export const ROW_PAD = 16; // shelf row padding, each side
 export const END_SPACER = 8;
