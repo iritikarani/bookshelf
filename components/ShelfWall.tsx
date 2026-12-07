@@ -29,7 +29,7 @@ import { DecorArt, decorSize, decorSpec } from "./Decor";
 import { DustPuff, useBurst } from "./Living";
 import { MARKS, MarkChips, Ribbons, matchesFilter, type MarkFilter } from "./Marks";
 import { ProgressBar, progressPercent } from "./ReadingProgress";
-import { CASE_REF, MAX_SCALE } from "@/lib/shelfScale";
+import { CASE_REF, MIN_BOOK_SCALE } from "@/lib/shelfScale";
 import { StarDisplay, formatRating } from "./StarRating";
 
 interface Insertion {
@@ -144,11 +144,14 @@ function toSegments(items: ShelfItem[]): Segment[] {
 
 export function ShelfWall({ shelves, itemsByShelf, structure, onOpenBook, onOpenDecor, onMove, justAddedId, openId = null, leavingId = null, readOnly, floor = true, shelfNote, filter = "all", stacked, perCase = SHELVES_PER_BOOKCASE, fit }: ShelfWallProps) {
   const fitRef = useRef<HTMLDivElement>(null);
-  const [k, setK] = useState(1);
+  const [scale, setScale] = useState({ k: 1, kf: 1 });
   useLayoutEffect(() => {
     const el = fitRef.current;
     if (!fit || !el) return;
-    const measure = () => setK(Math.min(MAX_SCALE, Math.max(0.5, el.clientWidth / CASE_REF)));
+    const measure = () => {
+      const kf = Math.min(1, el.clientWidth / CASE_REF);
+      setScale({ kf, k: Math.max(MIN_BOOK_SCALE, kf) });
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -232,7 +235,7 @@ export function ShelfWall({ shelves, itemsByShelf, structure, onOpenBook, onOpen
     <div
       ref={fitRef}
       className={fit ? "fit-wall mx-auto" : undefined}
-      style={fit ? ({ "--k": k.toFixed(4), maxWidth: CASE_REF * MAX_SCALE } as CSSProperties) : undefined}
+      style={fit ? ({ "--k": scale.k.toFixed(4), "--kf": scale.kf.toFixed(4), maxWidth: CASE_REF } as CSSProperties) : undefined}
     >
       {cases.length <= 1 ? (
         renderCase(shelves)
@@ -521,7 +524,7 @@ function Slot({
     >
       {marker && <Marker side={marker} />}
       {decorOnly ? (
-              <div role="img" aria-label={decorSpec(item.decor.kind).name} className="h-full w-full">
+        <div role="img" aria-label={decorSpec(item.decor.kind).name} className="h-full w-full">
           <DecorArt kind={item.decor.kind} />
         </div>
       ) : (
