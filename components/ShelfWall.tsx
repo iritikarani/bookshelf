@@ -29,6 +29,7 @@ import { DecorArt, decorSize, decorSpec } from "./Decor";
 import { DustPuff, useBurst } from "./Living";
 import { MARKS, MarkChips, Ribbons, matchesFilter, type MarkFilter } from "./Marks";
 import { ProgressBar, progressPercent } from "./ReadingProgress";
+import { CASE_REF, MAX_SCALE } from "@/lib/shelfScale";
 import { StarDisplay, formatRating } from "./StarRating";
 
 interface Insertion {
@@ -59,6 +60,8 @@ interface ShelfWallProps {
   stacked?: boolean;
   /** Shelves per bookcase (room editor). */
   perCase?: number;
+  /** Draw at one fixed shelf size on every screen, scaling the whole bookcase to fit (see lib/shelfScale). */
+  fit?: boolean;
 }
 
 // Prefer the item under the pointer over the shelf row that contains it.
@@ -139,7 +142,18 @@ function toSegments(items: ShelfItem[]): Segment[] {
   return out;
 }
 
-export function ShelfWall({ shelves, itemsByShelf, structure, onOpenBook, onOpenDecor, onMove, justAddedId, openId = null, leavingId = null, readOnly, floor = true, shelfNote, filter = "all", stacked, perCase = SHELVES_PER_BOOKCASE }: ShelfWallProps) {
+export function ShelfWall({ shelves, itemsByShelf, structure, onOpenBook, onOpenDecor, onMove, justAddedId, openId = null, leavingId = null, readOnly, floor = true, shelfNote, filter = "all", stacked, perCase = SHELVES_PER_BOOKCASE, fit }: ShelfWallProps) {
+  const fitRef = useRef<HTMLDivElement>(null);
+  const [k, setK] = useState(1);
+  useLayoutEffect(() => {
+    const el = fitRef.current;
+    if (!fit || !el) return;
+    const measure = () => setK(Math.min(MAX_SCALE, Math.max(0.5, el.clientWidth / CASE_REF)));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fit]);
   const [active, setActive] = useState<ShelfItem | null>(null);
   const [insertion, setInsertion] = useState<Insertion | null>(null);
   // Mouse: drag after a small move. Touch: press and hold for a moment, so a quick swipe still
@@ -215,7 +229,11 @@ export function ShelfWall({ shelves, itemsByShelf, structure, onOpenBook, onOpen
   );
 
   const content = (
-    <div>
+    <div
+      ref={fitRef}
+      className={fit ? "fit-wall mx-auto" : undefined}
+      style={fit ? ({ "--k": k.toFixed(4), maxWidth: CASE_REF * MAX_SCALE } as CSSProperties) : undefined}
+    >
       {cases.length <= 1 ? (
         renderCase(shelves)
       ) : stacked ? (
@@ -419,12 +437,12 @@ function ShelfRow({
             );
             if (!isFlat(segment[0].item)) return slot(segment[0], false);
             return (
-              <div key={`pile:${segment[0].item.id}`} role="none" className="flex shrink-0 flex-col-reverse items-center px-1">
+              <div key={`pile:${segment[0].item.id}`} role="none" className="shelf-pile flex shrink-0 flex-col-reverse items-center px-1">
                 {segment.map((entry) => slot(entry, true))}
               </div>
             );
           })}
-          <div className="w-2 shrink-0" aria-hidden />
+          <div className="shelf-end w-2 shrink-0" aria-hidden />
         </div>
       </section>
       {board && <div className="plank" aria-hidden />}
@@ -498,12 +516,12 @@ function Slot({
       }}
       role="listitem"
       data-item-id={item.id}
-      className={`relative shrink-0 transition-[opacity,filter,translate] duration-300 ${spaced ? "mx-2 md:mx-3" : ""} ${faded ? "opacity-25 saturate-50" : ""}`}
+      className={`relative shrink-0 transition-[opacity,filter,translate] duration-300 ${spaced ? "shelf-spaced mx-2 md:mx-3" : ""} ${faded ? "opacity-25 saturate-50" : ""}`}
       style={{ ...itemSize(item), ...(nudge ? { transform: `translateX(${nudge}px)` } : {}) }}
     >
       {marker && <Marker side={marker} />}
       {decorOnly ? (
-        <div role="img" aria-label={decorSpec(item.decor.kind).name} className="h-full w-full">
+              <div role="img" aria-label={decorSpec(item.decor.kind).name} className="h-full w-full">
           <DecorArt kind={item.decor.kind} />
         </div>
       ) : (
