@@ -154,7 +154,7 @@ export function PublicShelfView({ slug }: { slug: string }) {
           <>
             {extra.length > 0 && <RoomTabs rooms={roomTabs} active={activeRoom?.id ?? null} onPick={setRoomId} />}
             <RoomScene standing={structureOf(aesthetic, look) === "case"}>
-              <ShelfWall shelves={shelves} itemsByShelf={items} structure={structureOf(aesthetic, look)} perCase={perCaseOf(look)} onOpenBook={(b) => setOpenId(b.id)} readOnly floor={false} />
+              <ShelfWall shelves={shelves} itemsByShelf={items} structure={structureOf(aesthetic, look)} perCase={perCaseOf(look)} onOpenBook={(b) => setOpenId(b.id)} readOnly floor={false} fit />
             </RoomScene>
           </>
         ) : tab === "books" ? (
