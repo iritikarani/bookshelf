@@ -51,6 +51,28 @@ function rowWidth(items: ShelfItem[], m: Metrics): number {
   return total;
 }
 
+/**
+ * How much of a shelf is really taken, read from the shelf as drawn on screen and converted to
+ * reference px (see shelfScale). This is exact for the books already there, whatever the screen.
+ * Null when the shelf isn't on screen (another tab), so the caller falls back to the estimate.
+ */
+function renderedWidth(shelfId: string): number | null {
+  try {
+    const row = document.querySelector<HTMLElement>(`[data-shelf-row="${CSS.escape(shelfId)}"]`);
+    const wall = row?.closest<HTMLElement>(".fit-wall");
+    const end = row?.querySelector<HTMLElement>(".shelf-end");
+    if (!row || !wall || !end) return null;
+    const k = parseFloat(getComputedStyle(wall).getPropertyValue("--k")) || 1;
+    const cs = getComputedStyle(row);
+    const r = row.getBoundingClientRect();
+    const origin = r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft) - row.scrollLeft;
+    const content = end.getBoundingClientRect().right - origin - end.getBoundingClientRect().width;
+    return content > 0 ? content / k : null;
+  } catch {
+    return null;
+  }
+}
+
 export type Placement = { shelfId: string } | { newBookcase: true };
 
 /**
@@ -65,7 +87,7 @@ export function placeBook(shelves: Shelf[], itemsByShelf: Map<string, ShelfItem[
   const order = [...shelves.slice(i), ...shelves.slice(0, i)];
   for (const s of order) {
     const items = itemsByShelf.get(s.id) ?? [];
-    const used = rowWidth(items, m);
+    const used = renderedWidth(s.id) ?? rowWidth(items, m);
     if (width - used >= need) return { shelfId: s.id };
   }
   return { newBookcase: true };
