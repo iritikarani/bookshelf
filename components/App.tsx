@@ -328,6 +328,7 @@ function AppInner() {
                       filter={filter}
                       floor={false}
                       readOnly
+                      fit
                     />
                   ) : (
                     <ShelfWall
@@ -343,6 +344,7 @@ function AppInner() {
                       leavingId={leavingId}
                       filter={filter}
                       floor={false}
+                      fit
                     />
                   )}
                 </RoomScene>
