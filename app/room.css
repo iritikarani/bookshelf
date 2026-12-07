@@ -1511,3 +1511,19 @@
 @media (prefers-reduced-motion: reduce) {
   .sound-bar { animation: none; height: 60%; }
 }
+
+/* ───── fit-wall: one shelf size on every screen. Everything scales with --k (see lib/shelfScale.ts) ───── */
+.fit-wall {
+  --k: 1;
+  --cover-w: calc(88px * var(--k));
+  --cover-h: calc(126px * var(--k));
+  --spine-scale: calc(0.98 * var(--k));
+}
+.fit-wall .shelf-unit[data-structure="case"] { padding: 0 calc(12px * var(--k)); }
+.fit-wall .case-top,
+.fit-wall .case-base { margin: 0 calc(-12px * var(--k)); }
+.fit-wall .shelf-cell { --side: calc(14px * var(--k)); --ceil: calc(16px * var(--k)); --surf: calc(12px * var(--k)); }
+.fit-wall .shelf-row { padding-left: calc(12px * var(--k)); padding-right: calc(12px * var(--k)); column-gap: calc(3px * var(--k)); }
+.fit-wall .shelf-spaced { margin-left: calc(8px * var(--k)); margin-right: calc(8px * var(--k)); }
+.fit-wall .shelf-pile { padding-left: calc(4px * var(--k)); padding-right: calc(4px * var(--k)); }
+.fit-wall .shelf-end { width: calc(8px * var(--k)); }
