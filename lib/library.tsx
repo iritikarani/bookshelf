@@ -7,7 +7,8 @@ import { isUsernameAvailable, saveUsername } from "./store/supabase";
 import { bookKey } from "./goodreads";
 import { DECOR } from "@/components/Decor";
 import type { RoomSettings } from "./room";
-import type { AuthUser, Book, BookDraft, Decor, DecorKind, GoalMetric, GoalPeriod, Profile, ReadingGoal, ReadingSession, Room, Shelf, ShelfItem, ShelfStyle } from "./types";
+import type { AuthUser, Book, BookDraft, Decor, DecorKind, GoalMetric, GoalPeriod, Profile, ReadingGoal, ReadingSession, Room, Shelf, ShelfItem, ShelfStyle, BookNote, NoteDraft, ReviewDetails, ReviewDetailsPatch } from "./types";
+import { cleanDetails, cleanNote, isEmptyDetails, validateDetails, validateNote } from "./journal";
 import { progressPatch, toDraft, validateSession, type SessionInput } from "./tracker";
 import { todayISO } from "./date";
 import { cleanRules, isEmptyRules, MAX_SMART_SHELVES, type SmartRules, type SmartShelf } from "./smartShelves";
@@ -99,6 +100,17 @@ interface LibraryContextValue {
   /** Create (no id) or change a smart shelf. Resolves to a message, or null when saved. */
   saveSmartShelf(input: { id?: string; name: string; rules: SmartRules }): Promise<string | null>;
   deleteSmartShelf(id: string): Promise<void>;
+  /** Private notes, newest first (never shown on a public shelf). */
+  notes: BookNote[];
+  /** Extra review details, one per book (private). */
+  reviewDetails: ReviewDetails[];
+  /** False until the database has migration 0017 (accounts only). */
+  journalReady: boolean;
+  /** Create (no id) or change a note. Resolves to a message, or null when saved. */
+  saveNote(input: NoteDraft & { id?: string }): Promise<string | null>;
+  deleteNote(id: string): Promise<string | null>;
+  /** Save a book's review details; saving them all empty removes the row. Resolves to a message, or null when saved. */
+  saveReviewDetails(bookId: string, patch: ReviewDetailsPatch): Promise<string | null>;
   /** Set a recurring goal (or switch it off). Resolves to a message, or null when saved. */
   saveGoal(period: GoalPeriod, metric: GoalMetric, target: number, enabled: boolean): Promise<string | null>;
   /** Add many books (an import), dealt across the given shelves, skipping ones already there. */
@@ -110,6 +122,8 @@ interface LibraryContextValue {
 const NO_SESSIONS: ReadingSession[] = [];
 const NO_GOALS: ReadingGoal[] = [];
 const NO_SMART: SmartShelf[] = [];
+const NO_NOTES: BookNote[] = [];
+const NO_DETAILS: ReviewDetails[] = [];
 
 const CACHE_PREFIX = "exlibris:cache:";
 
@@ -414,7 +428,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const without = { ...d, books: d.books.filter((b) => b.id !== id) };
       const next = renumber(without, groupItems(without.shelves, without.books, without.decor));
       await run(
-        (cur) => ({ ...cur, books: next.books, decor: next.decor, sessions: (cur.sessions ?? []).filter((s) => s.book_id !== id) }),
+        (cur) => ({ ...cur, books: next.books, decor: next.decor, sessions: (cur.sessions ?? []).filter((s) => s.book_id !== id), notes: (cur.notes ?? []).filter((n) => n.book_id !== id), reviewDetails: (cur.reviewDetails ?? []).filter((r) => r.book_id !== id) }),
         async () => {
           await store.deleteBook(id);
           if (next.updates.length) await store.updatePositions(next.updates);
@@ -810,6 +824,59 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     [run],
   );
 
+  const saveNote = useCallback(async (input: NoteDraft & { id?: string }): Promise<string | null> => {
+    const u = userRef.current;
+    const d = dataRef.current;
+    if (!u || !d) return "Please sign in first.";
+    if (d.journalReady === false) return "The journal’s notes need one Supabase step first (migration 0017).";
+    const draft = cleanNote(input);
+    const problem = validateNote(draft, d.books);
+    if (problem) return problem;
+    try {
+      const row = input.id ? await store.updateNote(input.id, draft) : await store.insertNote(u.id, draft);
+      setData((cur) => (cur ? { ...cur, notes: [row, ...(cur.notes ?? []).filter((n) => n.id !== row.id)].sort((a, b) => b.created_at.localeCompare(a.created_at)) } : cur));
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : "Couldn’t save that note.";
+    }
+  }, []);
+
+  const deleteNote = useCallback(async (id: string): Promise<string | null> => {
+    try {
+      await store.deleteNote(id);
+      setData((cur) => (cur ? { ...cur, notes: (cur.notes ?? []).filter((n) => n.id !== id) } : cur));
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : "Couldn’t delete that note.";
+    }
+  }, []);
+
+  const saveReviewDetails = useCallback(async (bookId: string, input: ReviewDetailsPatch): Promise<string | null> => {
+    const u = userRef.current;
+    const d = dataRef.current;
+    if (!u || !d) return "Please sign in first.";
+    if (d.journalReady === false) return "The journal’s notes need one Supabase step first (migration 0017).";
+    if (!d.books.some((b) => b.id === bookId)) return "That book isn’t in your library.";
+    const problem = validateDetails(input);
+    if (problem) return problem;
+    const patch = cleanDetails(input);
+    try {
+      const have = (d.reviewDetails ?? []).find((r) => r.book_id === bookId);
+      if (isEmptyDetails(patch)) {
+        if (have) {
+          await store.deleteReviewDetails(have.id);
+          setData((cur) => (cur ? { ...cur, reviewDetails: (cur.reviewDetails ?? []).filter((r) => r.id !== have.id) } : cur));
+        }
+        return null;
+      }
+      const row = await store.upsertReviewDetails(u.id, bookId, patch);
+      setData((cur) => (cur ? { ...cur, reviewDetails: [...(cur.reviewDetails ?? []).filter((r) => r.book_id !== bookId), row] } : cur));
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : "Couldn’t save the review details.";
+    }
+  }, []);
+
   const value: LibraryContextValue = {
     user,
     authReady,
@@ -861,6 +928,12 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     smartReady: data?.smartReady !== false,
     saveSmartShelf,
     deleteSmartShelf,
+    notes: data?.notes ?? NO_NOTES,
+    reviewDetails: data?.reviewDetails ?? NO_DETAILS,
+    journalReady: data?.journalReady !== false,
+    saveNote,
+    deleteNote,
+    saveReviewDetails,
   };
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
