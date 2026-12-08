@@ -1,4 +1,4 @@
-import type { AuthUser, Book, Decor, GuestNote, Profile, PublicShelf, ReadingGoal, ReadingSession, Room, Shelf } from "../types";
+import type { AuthUser, Book, Decor, GuestNote, Profile, PublicShelf, ReadingGoal, ReadingSession, Room, Shelf, BookNote, ReviewDetails } from "../types";
 import type { LibraryData, Store } from "./types";
 import { cleanRules, type SmartShelf } from "../smartShelves";
 
@@ -47,6 +47,8 @@ function read(): LibraryData {
       d.sessions ??= [];
       d.goals ??= [];
       d.smartShelves ??= [];
+      d.notes ??= [];
+      d.reviewDetails ??= [];
       return d;
     }
   } catch {
@@ -93,7 +95,7 @@ export const localStore: Store = {
   async signOut() {},
 
   async load() {
-    return { ...read(), trackerReady: true, smartReady: true };
+    return { ...read(), trackerReady: true, smartReady: true, journalReady: true };
   },
   async insertBook(userId, draft, position) {
     const now = new Date().toISOString();
@@ -138,6 +140,8 @@ export const localStore: Store = {
       d.books = d.books.filter((b) => b.id !== id);
       // Like the database: a book's reading sessions go with it.
       d.sessions = (d.sessions ?? []).filter((s) => s.book_id !== id);
+      d.notes = (d.notes ?? []).filter((n) => n.book_id !== id);
+      d.reviewDetails = (d.reviewDetails ?? []).filter((r) => r.book_id !== id);
     });
   },
   async insertSession(userId, draft) {
@@ -154,6 +158,47 @@ export const localStore: Store = {
   async deleteSession(id) {
     mutate((d) => {
       d.sessions = (d.sessions ?? []).filter((s) => s.id !== id);
+    });
+  },
+  async insertNote(userId, draft) {
+    return mutate((d) => {
+      d.notes ??= [];
+      const now = new Date().toISOString();
+      const row: BookNote = { ...draft, id: uid(), user_id: userId, created_at: now, updated_at: now };
+      d.notes.unshift(row);
+      return row;
+    });
+  },
+  async updateNote(id, patch) {
+    return mutate((d) => {
+      const n = (d.notes ?? []).find((x) => x.id === id);
+      if (!n) throw new Error("That note no longer exists.");
+      Object.assign(n, patch, { updated_at: new Date().toISOString() });
+      return { ...n };
+    });
+  },
+  async deleteNote(id) {
+    mutate((d) => {
+      d.notes = (d.notes ?? []).filter((n) => n.id !== id);
+    });
+  },
+  async upsertReviewDetails(userId, bookId, patch) {
+    return mutate((d) => {
+      d.reviewDetails ??= [];
+      const now = new Date().toISOString();
+      const have = d.reviewDetails.find((r) => r.book_id === bookId);
+      if (have) {
+        Object.assign(have, patch, { updated_at: now });
+        return { ...have };
+      }
+      const row: ReviewDetails = { ...patch, id: uid(), user_id: userId, book_id: bookId, created_at: now, updated_at: now };
+      d.reviewDetails.push(row);
+      return row;
+    });
+  },
+  async deleteReviewDetails(id) {
+    mutate((d) => {
+      d.reviewDetails = (d.reviewDetails ?? []).filter((r) => r.id !== id);
     });
   },
   async insertSmartShelf(userId, shelf) {
@@ -215,6 +260,8 @@ export const localStore: Store = {
       d.shelves = d.shelves.filter((s) => !gone.has(s.id));
       const goneBooks = new Set(d.books.filter((b) => gone.has(b.shelf_id)).map((b) => b.id));
       d.sessions = (d.sessions ?? []).filter((s) => !goneBooks.has(s.book_id));
+      d.notes = (d.notes ?? []).filter((n) => !goneBooks.has(n.book_id));
+      d.reviewDetails = (d.reviewDetails ?? []).filter((r) => !goneBooks.has(r.book_id));
       d.books = d.books.filter((b) => !gone.has(b.shelf_id));
       d.decor = d.decor.filter((x) => !gone.has(x.shelf_id));
     });
