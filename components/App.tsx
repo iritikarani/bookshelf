@@ -28,6 +28,7 @@ import { HomePage } from "./HomePage";
 import { JournalPage } from "./JournalPage";
 import { Landing } from "./Landing";
 import { ProfilePage } from "./ProfilePage";
+import { ReadingTrackerPage } from "./ReadingTrackerPage";
 import { EditProfile } from "./EditProfile";
 import { ImportGoodreads } from "./ImportGoodreads";
 import { publicUrlOf } from "@/lib/publicLink";
@@ -249,6 +250,8 @@ function AppInner() {
           <ShelfSkeleton />
         ) : tab === "home" ? (
           <HomePage books={books} name={profile?.display_name ?? ownerName} goal={profile?.reading_goal} onSetGoal={() => setEditProfileOpen(true)} rooms={lib.rooms.length} example={showExamples} onOpen={(b) => setOpenId(b.id)} onAdd={startAdd} onImport={() => setImportOpen(true)} onTab={setTab} onRetag={showExamples ? undefined : retag} />
+        ) : tab === "tracker" ? (
+          <ReadingTrackerPage onOpen={(b) => setOpenId(b.id)} onAdd={startAdd} onNotice={setNotice} />
         ) : tab === "discover" ? (
           <DiscoverPage
             books={books}
