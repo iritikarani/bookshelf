@@ -1,3 +1,4 @@
+import type { SmartRules, SmartShelf } from "../smartShelves";
 import type { AuthUser, Book, BookDraft, Decor, DecorKind, GoalMetric, GoalPeriod, GuestNote, Profile, PublicShelf, PublicShelfCard, ReadingGoal, ReadingSession, Room, SessionDraft, Shelf } from "../types";
 
 /** What the reader can change about their profile. */
@@ -16,6 +17,10 @@ export interface LibraryData {
   goals?: ReadingGoal[];
   /** False when the database hasn't had migration 0014 yet, so the tracker can say so instead of failing. */
   trackerReady?: boolean;
+  /** Saved smart shelves (empty before migration 0015). */
+  smartShelves?: SmartShelf[];
+  /** False when the database hasn't had migration 0015 yet. */
+  smartReady?: boolean;
 }
 
 export interface PositionUpdate {
@@ -54,6 +59,9 @@ export interface Store {
   deleteSession(id: string): Promise<void>;
   /** Create or change the goal for a period and measure. */
   upsertGoal(userId: string, goal: { period: GoalPeriod; metric: GoalMetric; target: number; enabled: boolean }): Promise<ReadingGoal>;
+  insertSmartShelf(userId: string, shelf: { name: string; rules: SmartRules; position: number }): Promise<SmartShelf>;
+  updateSmartShelf(id: string, patch: { name: string; rules: SmartRules }): Promise<SmartShelf>;
+  deleteSmartShelf(id: string): Promise<void>;
   updateProfile(userId: string, patch: ProfilePatch): Promise<Profile>;
   uploadCover(userId: string, blob: Blob, dataUrl: string): Promise<string>;
   getPublicShelf(slug: string): Promise<PublicShelf | null>;
