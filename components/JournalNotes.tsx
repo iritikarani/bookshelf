@@ -93,7 +93,7 @@ function NoteForm({ books, note, defaultBook, onDone }: { books: Book[]; note: B
   );
 }
 
-function NoteCard({ note, book, shown, onToggle, onEdit, editable, onOpen }: { note: BookNote; book: Book; shown: boolean; onToggle: () => void; onEdit: () => void; editable: boolean; onOpen: () => void }) {
+function NoteCard({ note, book, shown, onToggle, onEdit, editable, onOpen }: { note: BookNote; book: Book; shown: boolean; onToggle: () => void; onEdit: () => void; editable: boolean; onOpen?: () => void }) {
   const lib = useLibrary();
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,9 +102,13 @@ function NoteCard({ note, book, shown, onToggle, onEdit, editable, onOpen }: { n
   return (
     <li className="rounded-2xl bg-paper p-4 ring-1 ring-line/70">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <button type="button" onClick={onOpen} className="text-left font-medium hover:underline">
-          {book.title}
-        </button>
+        {onOpen ? (
+          <button type="button" onClick={onOpen} className="text-left font-medium hover:underline">
+            {book.title}
+          </button>
+        ) : (
+          <span />
+        )}
         <span className="text-xs text-ink-soft">{formatDate(note.created_at.slice(0, 10))}</span>
       </div>
       {where && <p className="text-xs text-ink-soft">{where}</p>}
@@ -245,6 +249,50 @@ export function NotesView({
         </EmptyState>
       )}
     </div>
+  );
+}
+
+/** The notes for one book, with a form to add more. Used on the book page. Private. */
+export function BookNotesPanel({ book }: { book: Book }) {
+  const lib = useLibrary();
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
+  const mine = useMemo(() => sortNotes(lib.notes.filter((n) => n.book_id === book.id), "newest"), [lib.notes, book.id]);
+  const toggle = (id: string) =>
+    setShown((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  return (
+    <section aria-labelledby={`bn-${book.id}`} className="mt-6">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 id={`bn-${book.id}`} className="label !mb-0">
+          Private notes
+        </h3>
+        {lib.journalReady && !adding && (
+          <button type="button" className="text-sm text-accent underline" onClick={() => setAdding(true)}>
+            Add a note
+          </button>
+        )}
+      </div>
+      {!lib.journalReady && <p className="mt-2 text-sm text-ink-soft">Notes need one Supabase step first (migration 0017).</p>}
+      {adding && <div className="mt-3"><NoteForm books={[book]} note={null} defaultBook={book.id} onDone={() => setAdding(false)} /></div>}
+      {mine.length === 0 && !adding && lib.journalReady && <p className="mt-2 text-sm text-ink-soft">No notes yet. They stay private, even on a public shelf.</p>}
+      <ul className="mt-3 space-y-3">
+        {mine.map((n) =>
+          editing === n.id ? (
+            <li key={n.id}>
+              <NoteForm books={[book]} note={n} defaultBook="" onDone={() => setEditing(null)} />
+            </li>
+          ) : (
+            <NoteCard key={n.id} note={n} book={book} shown={shown.has(n.id)} onToggle={() => toggle(n.id)} onEdit={() => setEditing(n.id)} editable={lib.journalReady} />
+          ),
+        )}
+      </ul>
+    </section>
   );
 }
 
