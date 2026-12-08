@@ -29,14 +29,13 @@ import { JournalPage } from "./JournalPage";
 import { Landing } from "./Landing";
 import { ProfilePage } from "./ProfilePage";
 import { ReadingTrackerPage } from "./ReadingTrackerPage";
-import { CollectionManagerPage } from "./CollectionManagerPage";
 import { EditProfile } from "./EditProfile";
 import { ImportGoodreads } from "./ImportGoodreads";
 import { publicUrlOf } from "@/lib/publicLink";
 import type { SearchResult } from "@/lib/search";
 import { MoreMenu } from "./MoreMenu";
 import { Onboarding } from "./Onboarding";
-import { BrushIcon, GearIcon, MailIcon, PlusIcon, ShareIcon, ShelvesIcon, UserIcon, XIcon } from "./Icons";
+import { BrushIcon, GearIcon, MailIcon, PlusIcon, ShareIcon, ShelvesIcon, XIcon } from "./Icons";
 import { GuestbookSheet } from "./Guestbook";
 import { RoomSwitcher } from "./RoomSwitcher";
 import { SoundButton } from "./SoundButton";
@@ -233,7 +232,6 @@ function AppInner() {
             </button>
             <MoreMenu
               items={[
-                { label: "Profile", icon: <UserIcon width={18} height={18} />, onSelect: () => setTab("profile"), phoneOnly: true },
                 { label: "Decorate room", icon: <BrushIcon width={18} height={18} />, onSelect: () => (setTab("shelf"), setArrangeOpen(true)) },
                 { label: "Edit shelves", icon: <ShelvesIcon width={18} height={18} />, onSelect: () => setShelvesOpen(true) },
                 { label: "Import from Goodreads", icon: <span className="inline-block w-[18px] text-center font-serif font-bold" aria-hidden>g</span>, onSelect: () => setImportOpen(true) },
@@ -254,8 +252,6 @@ function AppInner() {
           <HomePage books={books} name={profile?.display_name ?? ownerName} goal={profile?.reading_goal} onSetGoal={() => setEditProfileOpen(true)} rooms={lib.rooms.length} example={showExamples} onOpen={(b) => setOpenId(b.id)} onAdd={startAdd} onImport={() => setImportOpen(true)} onTab={setTab} onRetag={showExamples ? undefined : retag} />
         ) : tab === "tracker" ? (
           <ReadingTrackerPage onOpen={(b) => setOpenId(b.id)} onAdd={startAdd} onNotice={setNotice} />
-        ) : tab === "collection" ? (
-          <CollectionManagerPage onOpen={(b) => setOpenId(b.id)} onNotice={setNotice} />
         ) : tab === "discover" ? (
           <DiscoverPage
             books={books}
@@ -423,7 +419,7 @@ function AppInner() {
           if (b) {
             setOpenId(null);
             setTab("shelf");
-            // Bring the new book into view once it lands.
+                        // Bring the new book into view once it lands.
             window.setTimeout(() => {
               document.querySelector(`[data-item-id="${b.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
             }, 80);
