@@ -1,4 +1,4 @@
-import type { AuthUser, Book, Decor, GuestNote, Profile, PublicShelf, Room, Shelf } from "../types";
+import type { AuthUser, Book, Decor, GuestNote, Profile, PublicShelf, ReadingGoal, ReadingSession, Room, Shelf } from "../types";
 import type { LibraryData, Store } from "./types";
 
 const KEY = "exlibris:local:v3";
@@ -43,6 +43,8 @@ function read(): LibraryData {
     if (raw) {
       const d = JSON.parse(raw) as LibraryData;
       d.decor ??= [];
+      d.sessions ??= [];
+      d.goals ??= [];
       return d;
     }
   } catch {
@@ -89,7 +91,7 @@ export const localStore: Store = {
   async signOut() {},
 
   async load() {
-    return read();
+    return { ...read(), trackerReady: true };
   },
   async insertBook(userId, draft, position) {
     const now = new Date().toISOString();
@@ -132,6 +134,38 @@ export const localStore: Store = {
   async deleteBook(id) {
     mutate((d) => {
       d.books = d.books.filter((b) => b.id !== id);
+      // Like the database: a book's reading sessions go with it.
+      d.sessions = (d.sessions ?? []).filter((s) => s.book_id !== id);
+    });
+  },
+  async insertSession(userId, draft) {
+    return mutate((d) => {
+      d.sessions ??= [];
+      const twin = draft.client_id ? d.sessions.find((s) => s.client_id === draft.client_id) : undefined;
+      if (twin) return twin;
+      const now = new Date().toISOString();
+      const row: ReadingSession = { ...draft, id: uid(), user_id: userId, pages_read: draft.end_page - draft.start_page, created_at: now, updated_at: now };
+      d.sessions.unshift(row);
+      return row;
+    });
+  },
+  async deleteSession(id) {
+    mutate((d) => {
+      d.sessions = (d.sessions ?? []).filter((s) => s.id !== id);
+    });
+  },
+  async upsertGoal(userId, goal) {
+    return mutate((d) => {
+      d.goals ??= [];
+      const now = new Date().toISOString();
+      const have = d.goals.find((g) => g.period === goal.period && g.metric === goal.metric);
+      if (have) {
+        Object.assign(have, goal, { updated_at: now });
+        return { ...have };
+      }
+      const row: ReadingGoal = { ...goal, id: uid(), user_id: userId, created_at: now, updated_at: now };
+      d.goals.push(row);
+      return row;
     });
   },
   async insertShelf(userId, shelf) {
@@ -155,6 +189,8 @@ export const localStore: Store = {
       const gone = new Set(d.shelves.filter((s) => s.room_id === id).map((s) => s.id));
       d.rooms = (d.rooms ?? []).filter((r) => r.id !== id);
       d.shelves = d.shelves.filter((s) => !gone.has(s.id));
+      const goneBooks = new Set(d.books.filter((b) => gone.has(b.shelf_id)).map((b) => b.id));
+      d.sessions = (d.sessions ?? []).filter((s) => !goneBooks.has(s.book_id));
       d.books = d.books.filter((b) => !gone.has(b.shelf_id));
       d.decor = d.decor.filter((x) => !gone.has(x.shelf_id));
     });
