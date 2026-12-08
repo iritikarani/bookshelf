@@ -55,7 +55,6 @@ export const JournalIcon = (p: P) => (<svg {...base(p)}><path d="M6 3.5h11a1 1 0
 export const UserIcon = (p: P) => (<svg {...base(p)}><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20.5c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6" /></svg>);
 
 // Reading Tracker
-export const BoxIcon = (p: P) => (<svg {...base(p)}><path d="M3.5 8L12 4l8.5 4v8L12 20l-8.5-4z" /><path d="M3.5 8L12 12l8.5-4M12 12v8" /></svg>);
 export const ChartIcon = (p: P) => (<svg {...base(p)}><path d="M4 20V4M4 20h16" /><path d="M8 16v-5M12 16V8M16 16v-8" /></svg>);
 export const ClockIcon = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>);
 export const CalendarIcon = (p: P) => (<svg {...base(p)}><rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></svg>);
