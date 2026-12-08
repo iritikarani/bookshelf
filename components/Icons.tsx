@@ -53,3 +53,12 @@ export const BooksIcon = (p: P) => (<svg {...base(p)}><rect x="4" y="4" width="4
 export const CompassIcon = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r="8.5" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></svg>);
 export const JournalIcon = (p: P) => (<svg {...base(p)}><path d="M6 3.5h11a1 1 0 011 1v15a1 1 0 01-1 1H6z" /><path d="M6 3.5v17M9.5 8h5M9.5 11.5h5" /></svg>);
 export const UserIcon = (p: P) => (<svg {...base(p)}><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20.5c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6" /></svg>);
+
+// Reading Tracker
+export const ChartIcon = (p: P) => (<svg {...base(p)}><path d="M4 20V4M4 20h16" /><path d="M8 16v-5M12 16V8M16 16v-8" /></svg>);
+export const ClockIcon = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>);
+export const CalendarIcon = (p: P) => (<svg {...base(p)}><rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></svg>);
+export const TargetIcon = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" /></svg>);
+export const PlayIcon = (p: P) => (<svg {...base(p)}><path d="M8 5.5v13l10.5-6.5z" /></svg>);
+export const PauseIcon = (p: P) => (<svg {...base(p)}><path d="M9 5.5v13M15 5.5v13" /></svg>);
+export const StopIcon = (p: P) => (<svg {...base(p)}><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" /></svg>);
