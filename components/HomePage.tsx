@@ -16,6 +16,8 @@ import { StarDisplay } from "./StarRating";
 import { MemoryNotes, ReadingIdentity, ReadingTimeline } from "./Universe";
 import { openJournalAt } from "./JournalPage";
 import { CollectionsShelf } from "./Collections";
+import { LibraryStats } from "./LibraryStats";
+import { SmartShelves } from "./SmartShelves";
 
 function greeting(now = new Date()) {
   const h = now.getHours();
@@ -100,6 +102,25 @@ export function HomePage({
         <>
           <ShelfCard books={recent} total={books.length} rooms={rooms} onOpen={() => onTab("shelf")} />
 
+          <nav aria-label="Quick actions" className="flex flex-wrap gap-2">
+            <button type="button" className="btn-primary" onClick={onAdd}>
+              <PlusIcon width={16} height={16} /> Add a book
+            </button>
+            <button type="button" className="btn-ghost bg-paper" onClick={() => onTab("tracker")}>
+              Log reading
+            </button>
+            <button type="button" className="btn-ghost bg-paper" onClick={() => onTab("shelf")}>
+              Open my room
+            </button>
+            {onImport && (
+              <button type="button" className="btn-ghost bg-paper" onClick={onImport}>
+                Import books
+              </button>
+            )}
+          </nav>
+
+          <LibraryStats books={books} year={now.getFullYear()} />
+
           <Section title="Continue reading" count={reading.length}>
             {reading.length ? (
               <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-3">
@@ -123,6 +144,8 @@ export function HomePage({
           <MemoryNotes books={books} onOpen={onOpen} onArchive={() => (openJournalAt("quotes"), onTab("journal"))} />
 
           <CollectionsShelf books={books} onOpen={onOpen} onRetag={onRetag} />
+
+          <SmartShelves books={books} onOpen={onOpen} />
 
           {finished.length ? (
             <ReadingTimeline books={books} onOpen={onOpen} />
