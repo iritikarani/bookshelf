@@ -72,6 +72,8 @@ interface LibraryContextValue {
   /** Resolves to the new shelf, or null if it couldn't be saved. */
   addShelf(name: string): Promise<Shelf | null>;
   renameShelf(id: string, name: string): Promise<void>;
+  /** Set or clear a shelf's description. Resolves to a message when it can't be saved, or null when saved. */
+  describeShelf(id: string, description: string): Promise<string | null>;
   moveShelf(id: string, dir: -1 | 1): Promise<void>;
   deleteShelf(id: string): Promise<void>;
 
@@ -495,6 +497,20 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     [run],
   );
 
+  const describeShelf = useCallback(async (id: string, description: string): Promise<string | null> => {
+    const text = description.trim();
+    if (text.length > 200) return "Keep the description under 200 characters.";
+    if (!dataRef.current?.shelves.some((s) => s.id === id)) return "That shelf no longer exists.";
+    try {
+      await store.updateShelves([{ id, description: text || null }]);
+      setData((cur) => (cur ? { ...cur, shelves: cur.shelves.map((s) => (s.id === id ? { ...s, description: text || null } : s)) } : cur));
+      return null;
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "";
+      return /description|column|schema cache/i.test(m) ? "Shelf descriptions need one Supabase step first (migration 0018)." : m || "Couldn’t save that description.";
+    }
+  }, []);
+
   const moveShelf = useCallback(
     async (id: string, dir: -1 | 1) => {
       const d = dataRef.current;
@@ -910,6 +926,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     removeDecor,
     addShelf,
     renameShelf,
+    describeShelf,
     moveShelf,
     deleteShelf,
     setShelfStyle,
