@@ -53,3 +53,5 @@ Planned, in order: editions, copies, locations, loans, wishlist (Phase 3); notes
 - `get_public_shelf()` is rewritten whole in each migration. Any later migration touching it must start from 0013's version or it will silently reopen journal fields.
 - The localStorage blob is one JSON document; the new `sessions` and `goals` arrays are added with defaults, so old data loads unchanged.
 - Community needs reporting, blocking and rate limits designed with the tables, not added afterwards.
+
+Phase 8 added `0018_shelf_description.sql` (`shelves.description`, up to 200 characters; shown on the shelf and, because `get_public_shelf()` returns every shelf column, on a public shelf; the editor says so). The book page gains an owner-only workspace (`components/BookWorkspace.tsx`): reading history from logged sessions, review details, private notes and related books from the same library. It is not rendered on public shelves or for example books. Not built: room cover images (needs an upload and storage design), a log-session button on the book page (the timer lives with the Tracker), and publisher/ISBN fields (not stored without the Collection Manager).
