@@ -31,7 +31,16 @@ function sorted(books: Book[], by: SortKey): Book[] {
 }
 
 export function EditShelves({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { shelves, booksByShelf, renameShelf, moveShelf, deleteShelf, addShelf, arrangeShelf } = useLibrary();
+  const { shelves, booksByShelf, renameShelf, describeShelf, moveShelf, deleteShelf, addShelf, arrangeShelf } = useLibrary();
+  const [descDrafts, setDescDrafts] = useState<Record<string, string>>({});
+  const [descError, setDescError] = useState<{ id: string; text: string } | null>(null);
+  const commitDescription = async (id: string, original: string) => {
+    const text = (descDrafts[id] ?? original).trim();
+    if (text === original.trim()) return;
+    const problem = await describeShelf(id, text);
+    setDescError(problem ? { id, text: problem } : null);
+    if (!problem) setDescDrafts((d) => { const { [id]: _, ...rest } = d; return rest; });
+  };
   const [newName, setNewName] = useState("");
   // The order before the last sort, so it can be put back.
   const [undo, setUndo] = useState<{ shelfId: string; name: string; by: SortKey; ids: string[] } | null>(null);
@@ -58,7 +67,7 @@ export function EditShelves({ open, onClose }: { open: boolean; onClose: () => v
         {shelves.map((s, i) => {
           const count = booksByShelf.get(s.id)?.length ?? 0;
           return (
-            <li key={s.id} className="flex items-center gap-2 rounded-xl border border-line bg-wall/40 p-2">
+            <li key={s.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-wall/40 p-2">
               <div className="flex flex-col">
                 <button type="button" className="rounded p-0.5 text-ink-soft hover:text-ink disabled:opacity-30" disabled={i === 0} onClick={() => moveShelf(s.id, -1)} aria-label={`Move ${s.name} up`}>
                   <ChevronUp width={18} height={18} />
@@ -102,6 +111,23 @@ export function EditShelves({ open, onClose }: { open: boolean; onClose: () => v
               >
                 <TrashIcon width={18} height={18} />
               </button>
+              <div className="basis-full pl-8">
+                <input
+                  className="field text-sm"
+                  aria-label={`Description for ${s.name} (optional)`}
+                  placeholder="A short description (optional)"
+                  maxLength={200}
+                  value={descDrafts[s.id] ?? s.description ?? ""}
+                  onChange={(e) => setDescDrafts((d) => ({ ...d, [s.id]: e.target.value }))}
+                  onBlur={() => commitDescription(s.id, s.description ?? "")}
+                  onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
+                />
+                {descError?.id === s.id && (
+                  <p role="alert" className="mt-1 text-xs text-danger">
+                    {descError.text}
+                  </p>
+                )}
+              </div>
             </li>
           );
         })}
