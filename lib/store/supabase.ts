@@ -239,12 +239,24 @@ export const supabaseStore: Store = {
     check(await getSupabase().from("reading_sessions").delete().eq("id", id));
   },
   async insertCollectionRow(userId, kind, row) {
-    const { data, error } = await getSupabase().from(TABLE[kind]).insert({ ...row, user_id: userId }).select().single();
+    // The table name is a union across kinds, so TypeScript can't check the payload here. The
+    // store interface still types each caller; `as never` only hides the table-union check.
+    const { data, error } = await getSupabase()
+      .from(TABLE[kind])
+      .insert({ ...row, user_id: userId } as never)
+      .select()
+      .single();
     if (error) throw new Error(collectionError(kind, error));
     return data as never;
   },
   async updateCollectionRow(kind, id, patch) {
-    const { data, error } = await getSupabase().from(TABLE[kind]).update(patch).eq("id", id).select().single();
+    // Same reason as insertCollectionRow: the payload can't be checked against a union of tables.
+    const { data, error } = await getSupabase()
+      .from(TABLE[kind])
+      .update(patch as never)
+      .eq("id", id)
+      .select()
+      .single();
     if (error) throw new Error(collectionError(kind, error));
     return data as never;
   },
@@ -324,4 +336,4 @@ export async function isUsernameAvailable(name: string): Promise<boolean> {
 export async function saveUsername(userId: string, username: string) {
   const { error } = await getSupabase().from("profiles").update({ username, display_name: username }).eq("id", userId);
   if (error) throw new Error(error.code === "23505" ? "That username is taken. Try another." : error.message);
-}
+         }
