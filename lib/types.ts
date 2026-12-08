@@ -145,6 +145,43 @@ export interface Profile {
   share_journal?: boolean;
 }
 
+/** One sitting with a book. Private: never part of a public shelf. */
+export interface ReadingSession {
+  id: string;
+  user_id: string;
+  book_id: string;
+  /** The day it happened (YYYY-MM-DD). */
+  session_date: string;
+  start_page: number;
+  end_page: number;
+  /** end_page − start_page (computed by the database; computed the same way in browser-only mode). */
+  pages_read: number;
+  /** Minutes, when known. Manual sessions may leave it empty. */
+  duration_minutes: number | null;
+  note: string | null;
+  /** Made once per form so a double tap can't save the same session twice. */
+  client_id?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type SessionDraft = Pick<ReadingSession, "book_id" | "session_date" | "start_page" | "end_page" | "duration_minutes" | "note" | "client_id">;
+
+export type GoalPeriod = "day" | "week" | "month";
+export type GoalMetric = "books" | "pages" | "minutes";
+
+/** A recurring reading target. The yearly book goal lives on the profile (reading_goal). */
+export interface ReadingGoal {
+  id: string;
+  user_id: string;
+  period: GoalPeriod;
+  metric: GoalMetric;
+  target: number;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 /** A public shelf as listed on Discover. */
 export interface PublicShelfCard {
   display_name: string | null;
