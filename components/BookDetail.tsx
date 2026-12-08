@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatDate } from "@/lib/date";
 import type { Book, BookDisplay, Quote, ReadStatus, Shelf } from "@/lib/types";
+import { BookWorkspace } from "./BookWorkspace";
 import { BookDates, BookNotes, BookQuotes, BookTags, type BookPatch } from "./BookJournal";
 import { DISPLAY_OPTIONS, PoseIcon } from "./BookSpine";
 import { useCoverColor } from "@/lib/useCoverColor";
@@ -34,6 +35,8 @@ interface BookDetailProps {
   onUpdate?: (book: Book, patch: BookPatch) => void;
   /** Share one saved quote as an image. */
   onShareQuote?: (book: Book, quote: Quote) => void;
+  /** Open another book from "More from your library". */
+  onOpenBook?: (book: Book) => void;
   ownerName?: string | null;
   readOnly?: boolean;
   example?: boolean;
@@ -41,7 +44,7 @@ interface BookDetailProps {
 
 /** Opening a book: a two-page spread. Left page is the book itself, right page is your journal. */
 export function BookDetail(props: BookDetailProps) {
-  const { book, shelves, index, shelfSize, onClose, onEdit, onMove, onNudge, onDisplay, onMarks, onRate, onProgress, onRemove, onUpdate, onShareQuote, ownerName, readOnly, example, collections } = props;
+  const { book, shelves, index, shelfSize, onClose, onEdit, onMove, onNudge, onDisplay, onMarks, onRate, onProgress, onRemove, onUpdate, onShareQuote, onOpenBook, ownerName, readOnly, example, collections } = props;
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(false);
   const color = useCoverColor(book);
@@ -138,6 +141,8 @@ export function BookDetail(props: BookDetailProps) {
           <BookQuotes book={book} color={color} onSave={save} onShare={onShareQuote ? (q) => onShareQuote(book, q) : undefined} />
 
           {!hasJournal && !save && <p className="mt-5 font-serif text-lg italic leading-8 text-ink-soft">Nothing written yet.</p>}
+
+          {canEdit && onOpenBook && <BookWorkspace book={book} onOpenBook={onOpenBook} />}
 
           {canEdit && (
             <div className="mt-auto space-y-5 pt-8">
