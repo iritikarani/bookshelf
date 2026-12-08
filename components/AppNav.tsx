@@ -2,13 +2,19 @@
 
 import type { ReactNode } from "react";
 import type { AppTab } from "@/lib/useTab";
-import { BooksIcon, CompassIcon, HomeIcon, JournalIcon, UserIcon } from "./Icons";
+import { BooksIcon, ChartIcon, CompassIcon, JournalIcon, UserIcon } from "./Icons";
 
+/**
+ * The pages that exist today. The product has six destinations (My Library, Reading Tracker,
+ * My Journal, Discover, Community, Collection Manager); Community and Collection Manager join
+ * this list when they're built, so nothing in the navigation is a dead end. "home" (the
+ * Universe overview) is the wordmark's link, so the bar keeps to five.
+ */
 export const NAV: { id: AppTab; label: string; icon: (p: { width: number; height: number }) => ReactNode }[] = [
-  { id: "home", label: "Universe", icon: HomeIcon },
-  { id: "shelf", label: "My Shelf", icon: BooksIcon },
-  { id: "discover", label: "Discover", icon: CompassIcon },
+  { id: "shelf", label: "My Library", icon: BooksIcon },
+  { id: "tracker", label: "Tracker", icon: ChartIcon },
   { id: "journal", label: "Journal", icon: JournalIcon },
+  { id: "discover", label: "Discover", icon: CompassIcon },
   { id: "profile", label: "Profile", icon: UserIcon },
 ];
 
