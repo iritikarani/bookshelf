@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
-import type { AuthUser, Book, Decor, GuestNote, Profile, PublicShelf, PublicShelfCard, Room, Shelf } from "../types";
+import type { AuthUser, Book, Decor, GuestNote, Profile, PublicShelf, PublicShelfCard, ReadingGoal, ReadingSession, Room, Shelf } from "../types";
 import type { Store } from "./types";
 import { siteUrl } from "../basePath";
 
@@ -92,13 +92,19 @@ export const supabaseStore: Store = {
   async load(user) {
     const sb = getSupabase();
     // All four at once: one round trip of waiting instead of four.
-    const [p, s, b, d, r] = await Promise.all([
+    const [p, s, b, d, r, rs, rg] = await Promise.all([
       sb.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       sb.from("shelves").select("*").order("position"),
       sb.from("books").select("*").order("position"),
       sb.from("decor").select("*").order("position"),
       sb.from("rooms").select("*").order("position"),
+      sb.from("reading_sessions").select("*").order("session_date", { ascending: false }).order("created_at", { ascending: false }).limit(5000),
+      sb.from("reading_goals").select("*"),
     ]);
+    // Before migration 0014 there are no tracker tables: the tracker says so instead of failing.
+    const trackerReady = !rs.error && !rg.error;
+    const sessions = rs.error ? [] : ((rs.data ?? []) as ReadingSession[]);
+    const goals = rg.error ? [] : ((rg.data ?? []) as ReadingGoal[]);
     // Before migration 0011 there's no rooms table: everything is in the first room.
     const rooms = r.error ? [] : ((r.data ?? []) as Room[]);
     let profile = check(p) as Profile | null;
@@ -114,7 +120,7 @@ export const supabaseStore: Store = {
         await sb.from("shelves").insert(DEFAULT_SHELVES.map((s) => ({ ...s, user_id: user.id }))).select(),
       ) as Shelf[];
     }
-    return { profile, shelves, books, decor, rooms };
+    return { profile, shelves, books, decor, rooms, sessions, goals, trackerReady };
   },
   async insertBook(userId, draft, position) {
     return check(await getSupabase().from("books").insert({ ...withoutEmptyPage(draft), user_id: userId, position }).select().single()) as Book;
@@ -186,6 +192,25 @@ export const supabaseStore: Store = {
   },
   async deleteShelf(id) {
     check(await getSupabase().from("shelves").delete().eq("id", id));
+  },
+  async insertSession(userId, draft) {
+    const sb = getSupabase();
+    const { data, error } = await sb.from("reading_sessions").insert({ ...draft, user_id: userId }).select().single();
+    if (!error) return data as ReadingSession;
+    // The same form saved twice (a double tap, a retry): hand back the first one.
+    if (error.code === "23505" && draft.client_id) {
+      const first = await sb.from("reading_sessions").select("*").eq("user_id", userId).eq("client_id", draft.client_id).maybeSingle();
+      if (first.data) return first.data as ReadingSession;
+    }
+    throw new Error(/reading_sessions|relation|schema cache/i.test(error.message) ? "The reading tracker needs one Supabase step first (migration 0014)." : error.message);
+  },
+  async deleteSession(id) {
+    check(await getSupabase().from("reading_sessions").delete().eq("id", id));
+  },
+  async upsertGoal(userId, goal) {
+    const { data, error } = await getSupabase().from("reading_goals").upsert({ ...goal, user_id: userId }, { onConflict: "user_id,period,metric" }).select().single();
+    if (error) throw new Error(/reading_goals|relation|schema cache/i.test(error.message) ? "Reading goals need one Supabase step first (migration 0014)." : error.message);
+    return data as ReadingGoal;
   },
   async updateProfile(userId, patch) {
     return check(await getSupabase().from("profiles").update(patch).eq("id", userId).select().single()) as Profile;
