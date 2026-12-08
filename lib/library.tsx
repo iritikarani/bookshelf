@@ -10,6 +10,7 @@ import type { RoomSettings } from "./room";
 import type { AuthUser, Book, BookDraft, Decor, DecorKind, GoalMetric, GoalPeriod, Profile, ReadingGoal, ReadingSession, Room, Shelf, ShelfItem, ShelfStyle } from "./types";
 import { progressPatch, toDraft, validateSession, type SessionInput } from "./tracker";
 import { todayISO } from "./date";
+import { cleanRules, isEmptyRules, MAX_SMART_SHELVES, type SmartRules, type SmartShelf } from "./smartShelves";
 
 /** A room in the list: the first room (id null, the profile itself) or an extra one. */
 export interface RoomEntry {
@@ -91,6 +92,13 @@ interface LibraryContextValue {
    */
   logSession(input: SessionInput, finished: boolean, clientId: string): Promise<string | null>;
   deleteSession(id: string): Promise<void>;
+  /** Saved smart shelves (rules only; built-in ones live in lib/smartShelves.ts). */
+  smartShelves: SmartShelf[];
+  /** False until the database has migration 0015 (accounts only). */
+  smartReady: boolean;
+  /** Create (no id) or change a smart shelf. Resolves to a message, or null when saved. */
+  saveSmartShelf(input: { id?: string; name: string; rules: SmartRules }): Promise<string | null>;
+  deleteSmartShelf(id: string): Promise<void>;
   /** Set a recurring goal (or switch it off). Resolves to a message, or null when saved. */
   saveGoal(period: GoalPeriod, metric: GoalMetric, target: number, enabled: boolean): Promise<string | null>;
   /** Add many books (an import), dealt across the given shelves, skipping ones already there. */
@@ -101,6 +109,7 @@ interface LibraryContextValue {
 
 const NO_SESSIONS: ReadingSession[] = [];
 const NO_GOALS: ReadingGoal[] = [];
+const NO_SMART: SmartShelf[] = [];
 
 const CACHE_PREFIX = "exlibris:cache:";
 
@@ -768,6 +777,39 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const saveSmartShelf = useCallback(async (input: { id?: string; name: string; rules: SmartRules }): Promise<string | null> => {
+    const u = userRef.current;
+    const d = dataRef.current;
+    if (!u || !d) return "Please sign in first.";
+    if (d.smartReady === false) return "Smart shelves need one Supabase step first (migration 0015).";
+    const name = input.name.trim().slice(0, 60);
+    const rules = cleanRules(input.rules);
+    if (!name) return "Give the shelf a name.";
+    if (isEmptyRules(rules)) return "Choose at least one rule, or the shelf would be empty.";
+    const mine = d.smartShelves ?? [];
+    if (!input.id && mine.length >= MAX_SMART_SHELVES) return `You can keep up to ${MAX_SMART_SHELVES} smart shelves. Delete one to add another.`;
+    if (mine.some((s) => s.id !== input.id && s.name.toLowerCase() === name.toLowerCase())) return "You already have a smart shelf with that name.";
+    try {
+      const row = input.id ? await store.updateSmartShelf(input.id, { name, rules }) : await store.insertSmartShelf(u.id, { name, rules, position: mine.length });
+      setData((cur) => (cur ? { ...cur, smartShelves: [...(cur.smartShelves ?? []).filter((s) => s.id !== row.id), row].sort((a, b) => a.position - b.position) } : cur));
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : "Couldn’t save that shelf.";
+    }
+  }, []);
+
+  const deleteSmartShelf = useCallback(
+    async (id: string) => {
+      await run(
+        (cur) => ({ ...cur, smartShelves: (cur.smartShelves ?? []).filter((s) => s.id !== id) }),
+        async () => {
+          await store.deleteSmartShelf(id);
+        },
+      );
+    },
+    [run],
+  );
+
   const value: LibraryContextValue = {
     user,
     authReady,
@@ -815,6 +857,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     logSession,
     deleteSession,
     saveGoal,
+    smartShelves: data?.smartShelves ?? NO_SMART,
+    smartReady: data?.smartReady !== false,
+    saveSmartShelf,
+    deleteSmartShelf,
   };
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
