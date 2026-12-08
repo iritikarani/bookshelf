@@ -1,21 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
-import { useLibrary } from "@/lib/library";
-import { inventorySummary } from "@/lib/inventory";
-import { todayISO } from "@/lib/date";
 import type { Book } from "@/lib/types";
 
 /**
  * Numbers about your library, each worked out from your books. "In your library" counts every
- * book you've added, whether you own it or just saved it. Owned, physical, ebook and audiobook
- * counts come from the copies you record in the Collection Manager, so they appear once you've
- * recorded some; until then they aren't shown rather than guessed.
+ * book you've added, whether you own it or just saved it: owned, digital and audiobook counts come
+ * with the Collection Manager, once SelfShelf keeps that information.
  */
 export function LibraryStats({ books, year }: { books: Book[]; year: number }) {
-  const { collection, collectionReady } = useLibrary();
-  const inv = useMemo(() => inventorySummary(books, collection, todayISO()), [books, collection]);
-  const haveCopies = collectionReady && inv.physical + inv.ebooks + inv.audiobooks > 0;
   const s = useMemo(() => {
     const finished = books.filter((b) => b.status === "read");
     const withPages = finished.filter((b) => b.pages && b.pages > 0);
@@ -39,14 +32,6 @@ export function LibraryStats({ books, year }: { books: Book[]; year: number }) {
     ["Didn’t finish", String(s.dnf)],
     ["Favourites", String(s.favourites)],
     ["Pages in finished books", s.pages.toLocaleString(), s.noPages ? `${s.noPages} finished ${s.noPages === 1 ? "book has" : "books have"} no page count` : undefined],
-    ...(haveCopies
-      ? ([
-          ["Books you own", String(inv.booksOwned), `${books.length - inv.booksOwned} saved but not recorded as owned`],
-          ["Physical copies", String(inv.physical)],
-          ["Ebooks", String(inv.ebooks)],
-          ["Audiobooks", String(inv.audiobooks)],
-        ] as [string, string, string?][])
-      : []),
   ];
 
   return (
