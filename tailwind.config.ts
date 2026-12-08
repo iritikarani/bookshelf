@@ -22,6 +22,25 @@ const config: Config = {
         accent: "rgb(var(--accent) / <alpha-value>)",
         "accent-ink": "rgb(var(--accent-ink) / <alpha-value>)",
         danger: "rgb(var(--danger) / <alpha-value>)",
+        brand: {
+          ivory: "rgb(var(--ivory) / <alpha-value>)",
+          parchment: "rgb(var(--parchment) / <alpha-value>)",
+          forest: "rgb(var(--forest) / <alpha-value>)",
+          "forest-deep": "rgb(var(--forest-deep) / <alpha-value>)",
+          sage: "rgb(var(--sage) / <alpha-value>)",
+          "sage-soft": "rgb(var(--sage-soft) / <alpha-value>)",
+          walnut: "rgb(var(--walnut) / <alpha-value>)",
+          gold: "rgb(var(--gold) / <alpha-value>)",
+          "gold-ink": "rgb(var(--gold-ink) / <alpha-value>)",
+          rose: "rgb(var(--rose) / <alpha-value>)",
+          charcoal: "rgb(var(--charcoal) / <alpha-value>)",
+        },
+        chart: {
+          1: "rgb(var(--chart-1) / <alpha-value>)",
+          2: "rgb(var(--chart-2) / <alpha-value>)",
+          3: "rgb(var(--chart-3) / <alpha-value>)",
+          4: "rgb(var(--chart-4) / <alpha-value>)",
+        },
       },
       keyframes: {
         "drop-in": {
