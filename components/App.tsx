@@ -365,6 +365,7 @@ function AppInner() {
         shelfSize={openList.length}
         example={openBook ? isExample(openBook) : false}
         ownerName={profile?.username ?? profile?.display_name}
+        onOpenBook={(b) => setOpenId(b.id)}
         onClose={() => setOpenId(null)}
         onEdit={(b) => {
           setEditing(b);
@@ -419,7 +420,7 @@ function AppInner() {
           if (b) {
             setOpenId(null);
             setTab("shelf");
-                        // Bring the new book into view once it lands.
+            // Bring the new book into view once it lands.
             window.setTimeout(() => {
               document.querySelector(`[data-item-id="${b.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
             }, 80);
