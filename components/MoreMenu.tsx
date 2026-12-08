@@ -7,6 +7,8 @@ interface Item {
   icon: ReactNode;
   onSelect: () => void;
   disabled?: boolean;
+  /** Only listed on phones, where the bottom bar has no room for it. */
+  phoneOnly?: boolean;
 }
 
 /** "•••" button opening a small labelled menu, so every action says what it does. */
@@ -57,7 +59,7 @@ export function MoreMenu({ items }: { items: Item[] }) {
                 setOpen(false);
                 it.onSelect();
               }}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left text-base transition hover:bg-ink/5 disabled:opacity-40"
+              className={`flex w-full items-center gap-3 px-4 py-3 text-left text-base transition hover:bg-ink/5 disabled:opacity-40 ${it.phoneOnly ? "md:hidden" : ""}`}
             >
               <span className="text-ink-soft">{it.icon}</span>
               {it.label}
