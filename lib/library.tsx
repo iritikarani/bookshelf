@@ -7,9 +7,11 @@ import { isUsernameAvailable, saveUsername } from "./store/supabase";
 import { bookKey } from "./goodreads";
 import { DECOR } from "@/components/Decor";
 import type { RoomSettings } from "./room";
+import { EMPTY_COLLECTION, type BookCopy, type CopyFormat, type CollectionData, type CollectionKind, type CollectionMap } from "./types";
 import type { AuthUser, Book, BookDraft, Decor, DecorKind, GoalMetric, GoalPeriod, Profile, ReadingGoal, ReadingSession, Room, Shelf, ShelfItem, ShelfStyle } from "./types";
 import { progressPatch, toDraft, validateSession, type SessionInput } from "./tracker";
 import { todayISO } from "./date";
+import { applyBookRemoved, applyDelete, applyUpsert, validateBookMeta, validateLoan, validateRow } from "./inventory";
 import { cleanRules, isEmptyRules, MAX_SMART_SHELVES, type SmartRules, type SmartShelf } from "./smartShelves";
 
 /** A room in the list: the first room (id null, the profile itself) or an extra one. */
@@ -92,6 +94,22 @@ interface LibraryContextValue {
    */
   logSession(input: SessionInput, finished: boolean, clientId: string): Promise<string | null>;
   deleteSession(id: string): Promise<void>;
+  /** Editions, copies, locations, loans and the wishlist (the Collection Manager). */
+  collection: CollectionData;
+  /** False until the database has migration 0016 (accounts only). */
+  collectionReady: boolean;
+  /**
+   * Create (no id) or change a row. The row is checked first (lib/inventory.ts); a change only needs the
+   * fields that change. Resolves to a message for the reader when it can't be saved, or null when saved.
+   */
+  saveRow<K extends CollectionKind>(kind: K, row: Partial<CollectionMap[K]> & { id?: string }): Promise<string | null>;
+  deleteRow(kind: CollectionKind, id: string): Promise<string | null>;
+  /** Record a book you borrowed: adds a Borrowed copy and its loan together (the copy is removed again if the loan can't be saved). */
+  borrowBook(input: { book_id: string; format: CopyFormat; person: string; lent_date: string; expected_return: string | null; note: string | null }): Promise<string | null>;
+  /** Mark a loan returned today. Returning a book you borrowed also archives your copy of it. */
+  returnLoan(loanId: string): Promise<string | null>;
+  /** Series, place in the series and language of a book. Resolves to a message, or null when saved. */
+  saveBookMeta(bookId: string, meta: { series: string | null; series_order: number | null; language: string | null }): Promise<string | null>;
   /** Saved smart shelves (rules only; built-in ones live in lib/smartShelves.ts). */
   smartShelves: SmartShelf[];
   /** False until the database has migration 0015 (accounts only). */
@@ -414,7 +432,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const without = { ...d, books: d.books.filter((b) => b.id !== id) };
       const next = renumber(without, groupItems(without.shelves, without.books, without.decor));
       await run(
-        (cur) => ({ ...cur, books: next.books, decor: next.decor, sessions: (cur.sessions ?? []).filter((s) => s.book_id !== id) }),
+        (cur) => ({ ...cur, books: next.books, decor: next.decor, sessions: (cur.sessions ?? []).filter((s) => s.book_id !== id), collection: applyBookRemoved(cur.collection ?? EMPTY_COLLECTION, id) }),
         async () => {
           await store.deleteBook(id);
           if (next.updates.length) await store.updatePositions(next.updates);
@@ -777,6 +795,103 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const saveRow = useCallback(async <K extends CollectionKind>(kind: K, row: Partial<CollectionMap[K]> & { id?: string }): Promise<string | null> => {
+    const u = userRef.current;
+    const d = dataRef.current;
+    if (!u || !d) return "Please sign in first.";
+    if (d.collectionReady === false) return "The Collection Manager needs one Supabase step first (migration 0016).";
+    const c = d.collection ?? EMPTY_COLLECTION;
+    const { id, user_id: _u, created_at: _c, updated_at: _m, ...patch } = row as Record<string, unknown> & { id?: string };
+    const existing = id ? (c[kind] as { id: string }[]).find((r) => r.id === id) : undefined;
+    if (id && !existing) return "That item no longer exists.";
+    const problem = validateRow(kind, { ...existing, ...patch } as Partial<CollectionMap[K]>, { c, books: d.books, today: todayISO() }, id);
+    if (problem) return problem;
+    try {
+      const saved = id ? await store.updateCollectionRow(kind, id, patch as Partial<CollectionMap[K]>) : await store.insertCollectionRow(u.id, kind, patch as Partial<CollectionMap[K]>);
+      setData((cur) => (cur ? { ...cur, collection: applyUpsert(cur.collection ?? EMPTY_COLLECTION, kind, saved) } : cur));
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : "Couldn’t save that.";
+    }
+  }, []);
+
+  const deleteRow = useCallback(async (kind: CollectionKind, id: string): Promise<string | null> => {
+    if (dataRef.current?.collectionReady === false) return "The Collection Manager needs one Supabase step first (migration 0016).";
+    try {
+      await store.deleteCollectionRow(kind, id);
+      setData((cur) => (cur ? { ...cur, collection: applyDelete(cur.collection ?? EMPTY_COLLECTION, kind, id) } : cur));
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : "Couldn’t delete that.";
+    }
+  }, []);
+
+  const borrowBook = useCallback(async (input: { book_id: string; format: CopyFormat; person: string; lent_date: string; expected_return: string | null; note: string | null }): Promise<string | null> => {
+    const u = userRef.current;
+    const d = dataRef.current;
+    if (!u || !d) return "Please sign in first.";
+    if (d.collectionReady === false) return "The Collection Manager needs one Supabase step first (migration 0016).";
+    const c = d.collection ?? EMPTY_COLLECTION;
+    const ctx = { c, books: d.books, today: todayISO() };
+    const copyRow = { book_id: input.book_id, edition_id: null, format: input.format, ownership: "borrowed" as const, purchase_date: null, purchase_price: null, currency: null, purchase_source: null, condition: null, location_id: null, shelf_name: null, storage_box: null, signed: false, special_edition: false, notes: null };
+    const loanRow = { direction: "borrowed" as const, person: input.person, lent_date: input.lent_date, expected_return: input.expected_return, returned_date: null, note: input.note };
+    const problem = validateRow("copies", copyRow, ctx) ?? validateLoan({ ...loanRow, copy_id: "pending" }, { ...ctx, c: { ...c, copies: [...c.copies, { ...copyRow, id: "pending" } as BookCopy] } });
+    if (problem) return problem;
+    let copy: BookCopy;
+    try {
+      copy = await store.insertCollectionRow(u.id, "copies", copyRow);
+    } catch (e) {
+      return e instanceof Error ? e.message : "Couldn’t save that.";
+    }
+    try {
+      const loan = await store.insertCollectionRow(u.id, "loans", { ...loanRow, copy_id: copy.id });
+      setData((cur) => (cur ? { ...cur, collection: applyUpsert(applyUpsert(cur.collection ?? EMPTY_COLLECTION, "copies", copy), "loans", loan) } : cur));
+      return null;
+    } catch (e) {
+      try {
+        await store.deleteCollectionRow("copies", copy.id); // don't leave a copy without its loan
+      } catch {
+        /* nothing more we can do */
+      }
+      return e instanceof Error ? e.message : "Couldn’t save that.";
+    }
+  }, []);
+
+  const returnLoan = useCallback(
+    async (loanId: string): Promise<string | null> => {
+      const loan = dataRef.current?.collection?.loans.find((l) => l.id === loanId);
+      if (!loan) return "That loan no longer exists.";
+      const problem = await saveRow("loans", { id: loanId, returned_date: todayISO() });
+      if (problem) return problem;
+      if (loan.direction === "borrowed") {
+        try {
+          const copy = await store.updateCollectionRow("copies", loan.copy_id, { ownership: "archived" });
+          setData((cur) => (cur ? { ...cur, collection: applyUpsert(cur.collection ?? EMPTY_COLLECTION, "copies", copy) } : cur));
+        } catch {
+          return "Marked returned, but your copy couldn’t be archived. You can archive it from the copy.";
+        }
+      }
+      return null;
+    },
+    [saveRow],
+  );
+
+  const saveBookMeta = useCallback(
+    async (bookId: string, meta: { series: string | null; series_order: number | null; language: string | null }): Promise<string | null> => {
+      if (dataRef.current?.collectionReady === false) return "Series and language need one Supabase step first (migration 0016).";
+      const clean = { series: meta.series?.trim() || null, series_order: meta.series?.trim() ? meta.series_order : null, language: meta.language?.trim() || null };
+      const problem = validateBookMeta(clean);
+      if (problem) return problem;
+      try {
+        await updateBook(bookId, clean);
+        return null;
+      } catch (e) {
+        return e instanceof Error ? e.message : "Couldn’t save that.";
+      }
+    },
+    [updateBook],
+  );
+
   const saveSmartShelf = useCallback(async (input: { id?: string; name: string; rules: SmartRules }): Promise<string | null> => {
     const u = userRef.current;
     const d = dataRef.current;
@@ -861,6 +976,13 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     smartReady: data?.smartReady !== false,
     saveSmartShelf,
     deleteSmartShelf,
+    collection: data?.collection ?? EMPTY_COLLECTION,
+    collectionReady: data?.collectionReady !== false,
+    saveRow,
+    deleteRow,
+    borrowBook,
+    returnLoan,
+    saveBookMeta,
   };
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
