@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import type { AuthUser, Book, Decor, GuestNote, Profile, PublicShelf, PublicShelfCard, ReadingGoal, ReadingSession, Room, Shelf } from "../types";
 import type { Store } from "./types";
+import { cleanRules, type SmartShelf } from "../smartShelves";
 import { siteUrl } from "../basePath";
 
 /** Supabase's sign-in errors, said kindly and with what to do next. */
@@ -92,7 +93,7 @@ export const supabaseStore: Store = {
   async load(user) {
     const sb = getSupabase();
     // All four at once: one round trip of waiting instead of four.
-    const [p, s, b, d, r, rs, rg] = await Promise.all([
+    const [p, s, b, d, r, rs, rg, ss] = await Promise.all([
       sb.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       sb.from("shelves").select("*").order("position"),
       sb.from("books").select("*").order("position"),
@@ -100,7 +101,11 @@ export const supabaseStore: Store = {
       sb.from("rooms").select("*").order("position"),
       sb.from("reading_sessions").select("*").order("session_date", { ascending: false }).order("created_at", { ascending: false }).limit(5000),
       sb.from("reading_goals").select("*"),
+      sb.from("smart_shelves").select("*").order("position"),
     ]);
+    // Before migration 0015 there are no saved smart shelves (the built-in ones still work).
+    const smartReady = !ss.error;
+    const smartShelves = ss.error ? [] : ((ss.data ?? []) as SmartShelf[]).map((x) => ({ ...x, rules: cleanRules(x.rules) }));
     // Before migration 0014 there are no tracker tables: the tracker says so instead of failing.
     const trackerReady = !rs.error && !rg.error;
     const sessions = rs.error ? [] : ((rs.data ?? []) as ReadingSession[]);
@@ -120,7 +125,7 @@ export const supabaseStore: Store = {
         await sb.from("shelves").insert(DEFAULT_SHELVES.map((s) => ({ ...s, user_id: user.id }))).select(),
       ) as Shelf[];
     }
-    return { profile, shelves, books, decor, rooms, sessions, goals, trackerReady };
+    return { profile, shelves, books, decor, rooms, sessions, goals, trackerReady, smartShelves, smartReady };
   },
   async insertBook(userId, draft, position) {
     return check(await getSupabase().from("books").insert({ ...withoutEmptyPage(draft), user_id: userId, position }).select().single()) as Book;
@@ -206,6 +211,18 @@ export const supabaseStore: Store = {
   },
   async deleteSession(id) {
     check(await getSupabase().from("reading_sessions").delete().eq("id", id));
+  },
+  async insertSmartShelf(userId, shelf) {
+    const { data, error } = await getSupabase().from("smart_shelves").insert({ ...shelf, rules: cleanRules(shelf.rules), user_id: userId }).select().single();
+    if (error) throw new Error(/smart_shelves|relation|schema cache/i.test(error.message) ? "Smart shelves need one Supabase step first (migration 0015)." : error.message);
+    return { ...(data as SmartShelf), rules: cleanRules((data as SmartShelf).rules) };
+  },
+  async updateSmartShelf(id, patch) {
+    const data = check(await getSupabase().from("smart_shelves").update({ name: patch.name, rules: cleanRules(patch.rules) }).eq("id", id).select().single()) as SmartShelf;
+    return { ...data, rules: cleanRules(data.rules) };
+  },
+  async deleteSmartShelf(id) {
+    check(await getSupabase().from("smart_shelves").delete().eq("id", id));
   },
   async upsertGoal(userId, goal) {
     const { data, error } = await getSupabase().from("reading_goals").upsert({ ...goal, user_id: userId }, { onConflict: "user_id,period,metric" }).select().single();
