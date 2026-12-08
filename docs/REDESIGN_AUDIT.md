@@ -39,6 +39,8 @@ Added so far: `0014_reading_tracker.sql` creates `reading_sessions` and `reading
 
 Phase 2 added `0015_smart_shelves.sql` (`smart_shelves`: saved rules only, private, rollback included).
 
+Phase 3 added `0016_collection_manager.sql` (`book_locations`, `book_editions`, `book_copies`, `book_loans`, `wishlist_items`, plus `books.language/series/series_order`; all private by RLS, never read by `get_public_shelf()`). A title stays one book; editions and copies hang off it. "Lent" is an open loan on a held copy (one open loan per copy). Money is stored with its currency and totalled per currency only; value is at purchase price. No reminders are sent: overdue loans are flagged in the app. Collection is a sixth destination in the top bar; on phones the bar keeps five and Profile moves to the More menu.
+
 Planned, in order: editions, copies, locations, loans, wishlist (Phase 3); notes, book memories and reviews as records (Phase 5); follows, activity, clubs, challenges, notifications, privacy settings (Phase 7). `books` stays the per-user catalogue row; editions and copies hang off it so one title with three editions is one book with three copies.
 
 ## Order and why
