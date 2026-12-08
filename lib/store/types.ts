@@ -1,5 +1,4 @@
 import type { SmartRules, SmartShelf } from "../smartShelves";
-import type { CollectionData, CollectionKind, CollectionMap } from "../types";
 import type { AuthUser, Book, BookDraft, Decor, DecorKind, GoalMetric, GoalPeriod, GuestNote, Profile, PublicShelf, PublicShelfCard, ReadingGoal, ReadingSession, Room, SessionDraft, Shelf } from "../types";
 
 /** What the reader can change about their profile. */
@@ -22,10 +21,6 @@ export interface LibraryData {
   smartShelves?: SmartShelf[];
   /** False when the database hasn't had migration 0015 yet. */
   smartReady?: boolean;
-  /** Collection Manager data: editions, copies, locations, loans, wishlist (empty before migration 0016). */
-  collection?: CollectionData;
-  /** False when the database hasn't had migration 0016 yet. */
-  collectionReady?: boolean;
 }
 
 export interface PositionUpdate {
@@ -64,10 +59,6 @@ export interface Store {
   deleteSession(id: string): Promise<void>;
   /** Create or change the goal for a period and measure. */
   upsertGoal(userId: string, goal: { period: GoalPeriod; metric: GoalMetric; target: number; enabled: boolean }): Promise<ReadingGoal>;
-  /** Add a Collection Manager row (a location, edition, copy, loan or wishlist item). Rows are validated before they get here (lib/inventory.ts). */
-  insertCollectionRow<K extends CollectionKind>(userId: string, kind: K, row: Partial<CollectionMap[K]>): Promise<CollectionMap[K]>;
-  updateCollectionRow<K extends CollectionKind>(kind: K, id: string, patch: Partial<CollectionMap[K]>): Promise<CollectionMap[K]>;
-  deleteCollectionRow(kind: CollectionKind, id: string): Promise<void>;
   insertSmartShelf(userId: string, shelf: { name: string; rules: SmartRules; position: number }): Promise<SmartShelf>;
   updateSmartShelf(id: string, patch: { name: string; rules: SmartRules }): Promise<SmartShelf>;
   deleteSmartShelf(id: string): Promise<void>;
