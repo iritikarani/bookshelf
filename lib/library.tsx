@@ -7,7 +7,9 @@ import { isUsernameAvailable, saveUsername } from "./store/supabase";
 import { bookKey } from "./goodreads";
 import { DECOR } from "@/components/Decor";
 import type { RoomSettings } from "./room";
-import type { AuthUser, Book, BookDraft, Decor, DecorKind, Profile, Room, Shelf, ShelfItem, ShelfStyle } from "./types";
+import type { AuthUser, Book, BookDraft, Decor, DecorKind, GoalMetric, GoalPeriod, Profile, ReadingGoal, ReadingSession, Room, Shelf, ShelfItem, ShelfStyle } from "./types";
+import { progressPatch, toDraft, validateSession, type SessionInput } from "./tracker";
+import { todayISO } from "./date";
 
 /** A room in the list: the first room (id null, the profile itself) or an extra one. */
 export interface RoomEntry {
@@ -78,11 +80,27 @@ interface LibraryContextValue {
   setPublic(isPublic: boolean): Promise<void>;
   /** Accounts only: choose or change the reader's username. Throws with a readable message. */
   setUsername(username: string): Promise<void>;
+  /** Every logged reading session (private), newest first. */
+  sessions: ReadingSession[];
+  goals: ReadingGoal[];
+  /** False until the database has migration 0014 (accounts only). */
+  trackerReady: boolean;
+  /**
+   * Save a session and move the book along with it (page, status, dates; finished only if asked).
+   * Resolves to a message for the reader when it can't be saved, or null when saved.
+   */
+  logSession(input: SessionInput, finished: boolean, clientId: string): Promise<string | null>;
+  deleteSession(id: string): Promise<void>;
+  /** Set a recurring goal (or switch it off). Resolves to a message, or null when saved. */
+  saveGoal(period: GoalPeriod, metric: GoalMetric, target: number, enabled: boolean): Promise<string | null>;
   /** Add many books (an import), dealt across the given shelves, skipping ones already there. */
   importBooks(books: Omit<BookDraft, "shelf_id">[], shelfIds: string[]): Promise<{ added: number; skipped: number }>;
   /** Save profile details (name, bio, picture, goal, guest book…). Resolves to an error message, or null when saved. */
   saveProfile(patch: ProfilePatch): Promise<string | null>;
 }
+
+const NO_SESSIONS: ReadingSession[] = [];
+const NO_GOALS: ReadingGoal[] = [];
 
 const CACHE_PREFIX = "exlibris:cache:";
 
@@ -387,7 +405,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const without = { ...d, books: d.books.filter((b) => b.id !== id) };
       const next = renumber(without, groupItems(without.shelves, without.books, without.decor));
       await run(
-        (cur) => ({ ...cur, books: next.books, decor: next.decor }),
+        (cur) => ({ ...cur, books: next.books, decor: next.decor, sessions: (cur.sessions ?? []).filter((s) => s.book_id !== id) }),
         async () => {
           await store.deleteBook(id);
           if (next.updates.length) await store.updatePositions(next.updates);
@@ -694,6 +712,62 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     [run],
   );
 
+  const logSession = useCallback(
+    async (input: SessionInput, finished: boolean, clientId: string): Promise<string | null> => {
+      const u = userRef.current;
+      const d = dataRef.current;
+      if (!u || !d) return "Please sign in first.";
+      if (d.trackerReady === false) return "The reading tracker needs one Supabase step first (migration 0014).";
+      const book = d.books.find((b) => b.id === input.book_id);
+      const problem = validateSession(input, book, d.sessions ?? [], todayISO());
+      if (problem || !book) return problem ?? "Choose the book you read.";
+      const draft = toDraft(input, clientId);
+      try {
+        const row = await store.insertSession(u.id, draft);
+        setData((cur) => (cur ? { ...cur, sessions: [row, ...(cur.sessions ?? []).filter((s) => s.id !== row.id)] } : cur));
+      } catch (e) {
+        return e instanceof Error ? e.message : "Couldn’t save that session.";
+      }
+      // The same save moves the book: no second place to update.
+      const patch = progressPatch(book, draft, finished);
+      if (Object.keys(patch).length) {
+        try {
+          await updateBook(book.id, patch);
+        } catch {
+          return "Your session is saved, but the book’s page couldn’t be updated. Try again from the book.";
+        }
+      }
+      return null;
+    },
+    [updateBook],
+  );
+
+  const deleteSession = useCallback(
+    async (id: string) => {
+      await run(
+        (cur) => ({ ...cur, sessions: (cur.sessions ?? []).filter((s) => s.id !== id) }),
+        async () => {
+          await store.deleteSession(id);
+        },
+      );
+    },
+    [run],
+  );
+
+  const saveGoal = useCallback(async (period: GoalPeriod, metric: GoalMetric, target: number, enabled: boolean): Promise<string | null> => {
+    const u = userRef.current;
+    if (!u) return "Please sign in first.";
+    if (dataRef.current?.trackerReady === false) return "Reading goals need one Supabase step first (migration 0014).";
+    if (!Number.isInteger(target) || target < 1 || target > 100000) return "A goal needs a whole number from 1 up.";
+    try {
+      const row = await store.upsertGoal(u.id, { period, metric, target, enabled });
+      setData((cur) => (cur ? { ...cur, goals: [...(cur.goals ?? []).filter((g) => g.id !== row.id), row] } : cur));
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : "Couldn’t save that goal.";
+    }
+  }, []);
+
   const value: LibraryContextValue = {
     user,
     authReady,
@@ -735,6 +809,12 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     setUsername,
     saveProfile,
     importBooks,
+    sessions: data?.sessions ?? NO_SESSIONS,
+    goals: data?.goals ?? NO_GOALS,
+    trackerReady: data?.trackerReady !== false,
+    logSession,
+    deleteSession,
+    saveGoal,
   };
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
