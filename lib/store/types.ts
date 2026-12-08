@@ -1,5 +1,5 @@
 import type { SmartRules, SmartShelf } from "../smartShelves";
-import type { AuthUser, Book, BookDraft, Decor, DecorKind, GoalMetric, GoalPeriod, GuestNote, Profile, PublicShelf, PublicShelfCard, ReadingGoal, ReadingSession, Room, SessionDraft, Shelf } from "../types";
+import type { AuthUser, Book, BookDraft, Decor, DecorKind, GoalMetric, GoalPeriod, GuestNote, Profile, PublicShelf, PublicShelfCard, ReadingGoal, ReadingSession, Room, SessionDraft, Shelf, BookNote, NoteDraft, ReviewDetails, ReviewDetailsPatch } from "../types";
 
 /** What the reader can change about their profile. */
 export type ProfilePatch = Partial<Pick<Profile, "shelf_style" | "is_public" | "room" | "display_name" | "username" | "bio" | "avatar_url" | "reading_goal" | "guestbook_enabled" | "share_journal">>;
@@ -21,6 +21,12 @@ export interface LibraryData {
   smartShelves?: SmartShelf[];
   /** False when the database hasn't had migration 0015 yet. */
   smartReady?: boolean;
+  /** Private notes (empty before migration 0017). */
+  notes?: BookNote[];
+  /** Extra review details, one per book (empty before migration 0017). */
+  reviewDetails?: ReviewDetails[];
+  /** False when the database hasn't had migration 0017 yet. */
+  journalReady?: boolean;
 }
 
 export interface PositionUpdate {
@@ -57,6 +63,12 @@ export interface Store {
   /** Save a reading session. Saving the same client_id twice returns the first row instead of a duplicate. */
   insertSession(userId: string, draft: SessionDraft): Promise<ReadingSession>;
   deleteSession(id: string): Promise<void>;
+  insertNote(userId: string, draft: NoteDraft): Promise<BookNote>;
+  updateNote(id: string, patch: Partial<NoteDraft>): Promise<BookNote>;
+  deleteNote(id: string): Promise<void>;
+  /** One row per book: created the first time, changed after that. */
+  upsertReviewDetails(userId: string, bookId: string, patch: ReviewDetailsPatch): Promise<ReviewDetails>;
+  deleteReviewDetails(id: string): Promise<void>;
   /** Create or change the goal for a period and measure. */
   upsertGoal(userId: string, goal: { period: GoalPeriod; metric: GoalMetric; target: number; enabled: boolean }): Promise<ReadingGoal>;
   insertSmartShelf(userId: string, shelf: { name: string; rules: SmartRules; position: number }): Promise<SmartShelf>;
