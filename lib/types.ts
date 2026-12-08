@@ -62,6 +62,8 @@ export interface Shelf {
   position: number;
   /** The room it stands in; empty for the first room (the profile's own). */
   room_id?: string | null;
+  /** A short line under the shelf's name (migration 0018). Shown on a public shelf too. */
+  description?: string | null;
 }
 
 /** An extra room, with its own shelves and look. The first room is the profile itself. */
