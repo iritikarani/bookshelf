@@ -58,7 +58,7 @@ export interface Store {
   insertRoom(userId: string, room: Pick<Room, "name" | "position" | "shelf_style">): Promise<Room>;
   updateRoom(id: string, patch: Partial<Pick<Room, "name" | "position" | "shelf_style" | "room">>): Promise<void>;
   deleteRoom(id: string): Promise<void>;
-  updateShelves(updates: (Pick<Shelf, "id"> & Partial<Pick<Shelf, "name" | "position">>)[]): Promise<void>;
+  updateShelves(updates: (Pick<Shelf, "id"> & Partial<Pick<Shelf, "name" | "position" | "description">>)[]): Promise<void>;
   deleteShelf(id: string): Promise<void>;
   /** Save a reading session. Saving the same client_id twice returns the first row instead of a duplicate. */
   insertSession(userId: string, draft: SessionDraft): Promise<ReadingSession>;
