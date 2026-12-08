@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
-import type { AuthUser, Book, Decor, GuestNote, Profile, PublicShelf, PublicShelfCard, ReadingGoal, ReadingSession, Room, Shelf } from "../types";
+import type { AuthUser, Book, Decor, GuestNote, Profile, PublicShelf, PublicShelfCard, ReadingGoal, ReadingSession, Room, Shelf, BookNote, ReviewDetails } from "../types";
 import type { Store } from "./types";
 import { cleanRules, type SmartShelf } from "../smartShelves";
 import { siteUrl } from "../basePath";
@@ -25,6 +25,8 @@ export function getSupabase(): SupabaseClient {
 }
 
 const toUser = (u: User | null | undefined): AuthUser | null => (u ? { id: u.id, email: u.email ?? null } : null);
+
+const journalError = (e: { message: string }) => (/book_notes|book_review_details|relation|schema cache/i.test(e.message) ? "The journal’s notes need one Supabase step first (migration 0017)." : e.message);
 
 function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -92,8 +94,8 @@ export const supabaseStore: Store = {
 
   async load(user) {
     const sb = getSupabase();
-    // All at once: one round trip of waiting instead of many.
-    const [p, s, b, d, r, rs, rg, ss] = await Promise.all([
+    // All four at once: one round trip of waiting instead of four.
+    const [p, s, b, d, r, rs, rg, ss, jn, jd] = await Promise.all([
       sb.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       sb.from("shelves").select("*").order("position"),
       sb.from("books").select("*").order("position"),
@@ -102,7 +104,13 @@ export const supabaseStore: Store = {
       sb.from("reading_sessions").select("*").order("session_date", { ascending: false }).order("created_at", { ascending: false }).limit(5000),
       sb.from("reading_goals").select("*"),
       sb.from("smart_shelves").select("*").order("position"),
+      sb.from("book_notes").select("*").order("created_at", { ascending: false }).limit(5000),
+      sb.from("book_review_details").select("*"),
     ]);
+    // Before migration 0017 there are no notes or review details: the journal says so instead of failing.
+    const journalReady = !jn.error && !jd.error;
+    const notes = jn.error ? [] : ((jn.data ?? []) as BookNote[]);
+    const reviewDetails = jd.error ? [] : ((jd.data ?? []) as ReviewDetails[]);
     // Before migration 0015 there are no saved smart shelves (the built-in ones still work).
     const smartReady = !ss.error;
     const smartShelves = ss.error ? [] : ((ss.data ?? []) as SmartShelf[]).map((x) => ({ ...x, rules: cleanRules(x.rules) }));
@@ -125,7 +133,7 @@ export const supabaseStore: Store = {
         await sb.from("shelves").insert(DEFAULT_SHELVES.map((s) => ({ ...s, user_id: user.id }))).select(),
       ) as Shelf[];
     }
-    return { profile, shelves, books, decor, rooms, sessions, goals, trackerReady, smartShelves, smartReady };
+    return { profile, shelves, books, decor, rooms, sessions, goals, trackerReady, smartShelves, smartReady, notes, reviewDetails, journalReady };
   },
   async insertBook(userId, draft, position) {
     return check(await getSupabase().from("books").insert({ ...withoutEmptyPage(draft), user_id: userId, position }).select().single()) as Book;
@@ -211,6 +219,27 @@ export const supabaseStore: Store = {
   },
   async deleteSession(id) {
     check(await getSupabase().from("reading_sessions").delete().eq("id", id));
+  },
+  async insertNote(userId, draft) {
+    const { data, error } = await getSupabase().from("book_notes").insert({ ...draft, user_id: userId }).select().single();
+    if (error) throw new Error(journalError(error));
+    return data as BookNote;
+  },
+  async updateNote(id, patch) {
+    const { data, error } = await getSupabase().from("book_notes").update(patch).eq("id", id).select().single();
+    if (error) throw new Error(journalError(error));
+    return data as BookNote;
+  },
+  async deleteNote(id) {
+    check(await getSupabase().from("book_notes").delete().eq("id", id));
+  },
+  async upsertReviewDetails(userId, bookId, patch) {
+    const { data, error } = await getSupabase().from("book_review_details").upsert({ ...patch, user_id: userId, book_id: bookId }, { onConflict: "user_id,book_id" }).select().single();
+    if (error) throw new Error(journalError(error));
+    return data as ReviewDetails;
+  },
+  async deleteReviewDetails(id) {
+    check(await getSupabase().from("book_review_details").delete().eq("id", id));
   },
   async insertSmartShelf(userId, shelf) {
     const { data, error } = await getSupabase().from("smart_shelves").insert({ ...shelf, rules: cleanRules(shelf.rules), user_id: userId }).select().single();
