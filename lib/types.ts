@@ -229,3 +229,36 @@ export interface AuthUser {
 export type ShelfItem =
   | { type: "book"; id: string; shelf_id: string; position: number; created_at: string; book: Book }
   | { type: "decor"; id: string; shelf_id: string; position: number; created_at: string; decor: Decor };
+
+// ───────────── Journal (migration 0017) ─────────────
+
+/** A private note about a book. Never part of a public shelf. */
+export interface BookNote {
+  id: string;
+  user_id: string;
+  book_id: string;
+  body: string;
+  chapter: string | null;
+  page: number | null;
+  /** Hidden until you choose to show it. */
+  spoiler: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export type NoteDraft = Pick<BookNote, "book_id" | "body" | "chapter" | "page" | "spoiler">;
+
+export type Verdict = "yes" | "maybe" | "no";
+
+/** The parts of a review beyond the stars and the written review. Private. */
+export interface ReviewDetails {
+  id: string;
+  user_id: string;
+  book_id: string;
+  favourite_aspects: string | null;
+  dislikes: string | null;
+  recommend: Verdict | null;
+  reread: Verdict | null;
+  created_at: string;
+  updated_at: string;
+}
+export type ReviewDetailsPatch = Pick<ReviewDetails, "favourite_aspects" | "dislikes" | "recommend" | "reread">;
