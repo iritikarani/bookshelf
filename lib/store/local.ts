@@ -1,5 +1,6 @@
 import type { AuthUser, Book, Decor, GuestNote, Profile, PublicShelf, ReadingGoal, ReadingSession, Room, Shelf } from "../types";
 import type { LibraryData, Store } from "./types";
+import { cleanRules, type SmartShelf } from "../smartShelves";
 
 const KEY = "exlibris:local:v3";
 const GUESTBOOK_KEY = "exlibris:local:guestbook";
@@ -45,6 +46,7 @@ function read(): LibraryData {
       d.decor ??= [];
       d.sessions ??= [];
       d.goals ??= [];
+      d.smartShelves ??= [];
       return d;
     }
   } catch {
@@ -91,7 +93,7 @@ export const localStore: Store = {
   async signOut() {},
 
   async load() {
-    return { ...read(), trackerReady: true };
+    return { ...read(), trackerReady: true, smartReady: true };
   },
   async insertBook(userId, draft, position) {
     const now = new Date().toISOString();
@@ -152,6 +154,28 @@ export const localStore: Store = {
   async deleteSession(id) {
     mutate((d) => {
       d.sessions = (d.sessions ?? []).filter((s) => s.id !== id);
+    });
+  },
+  async insertSmartShelf(userId, shelf) {
+    return mutate((d) => {
+      d.smartShelves ??= [];
+      const now = new Date().toISOString();
+      const row: SmartShelf = { ...shelf, rules: cleanRules(shelf.rules), id: uid(), user_id: userId, created_at: now, updated_at: now };
+      d.smartShelves.push(row);
+      return row;
+    });
+  },
+  async updateSmartShelf(id, patch) {
+    return mutate((d) => {
+      const s = (d.smartShelves ?? []).find((x) => x.id === id);
+      if (!s) throw new Error("Smart shelf not found");
+      Object.assign(s, { name: patch.name, rules: cleanRules(patch.rules), updated_at: new Date().toISOString() });
+      return { ...s };
+    });
+  },
+  async deleteSmartShelf(id) {
+    mutate((d) => {
+      d.smartShelves = (d.smartShelves ?? []).filter((s) => s.id !== id);
     });
   },
   async upsertGoal(userId, goal) {
