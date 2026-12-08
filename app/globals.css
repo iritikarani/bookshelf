@@ -16,6 +16,25 @@
   --cover-w: 88px;
   --cover-h: 126px;
   --spine-scale: 0.98;
+  /* SelfShelf palette (the brand's named colours). Gold is for ornament, never for small text
+     (≈2.5:1 on ivory); use --gold-ink where gold has to be read. */
+  --ivory: 247 242 233;
+  --parchment: 239 229 215;
+  --forest: 41 70 55;
+  --forest-deep: 29 51 40;
+  --sage: 166 181 154;
+  --sage-soft: 220 229 213;
+  --walnut: 118 84 60;
+  --gold: 185 154 98;
+  --gold-ink: 124 96 40;
+  --rose: 215 182 174;
+  --charcoal: 56 55 47;
+  /* Chart marks: each at least 3:1 against paper. Never rely on colour alone (label the marks). */
+  --chart-1: 41 70 55;
+  --chart-2: 118 84 60;
+  --chart-3: 124 96 40;
+  --chart-4: 120 85 80;
+  --chart-grid: 226 218 207;
   color-scheme: light;
 }
 
@@ -29,6 +48,22 @@
   --accent: 143 184 158;
   --accent-ink: 18 28 22;
   --danger: 236 128 112;
+  --ivory: 237 233 223;
+  --parchment: 52 49 43;
+  --forest: 143 184 158;
+  --forest-deep: 23 26 24;
+  --sage: 143 184 158;
+  --sage-soft: 56 66 58;
+  --walnut: 196 156 124;
+  --gold: 201 170 112;
+  --gold-ink: 214 184 120;
+  --rose: 215 182 174;
+  --charcoal: 237 233 223;
+  --chart-1: 143 184 158;
+  --chart-2: 214 184 120;
+  --chart-3: 196 156 124;
+  --chart-4: 215 182 174;
+  --chart-grid: 72 76 70;
   color-scheme: dark;
 }
 
@@ -73,6 +108,20 @@
   }
   .label {
     @apply mb-1 block text-xs font-semibold uppercase tracking-wider text-ink-soft;
+  }
+  /* Management screens (Tracker, and the Collection Manager to come): flat, quiet surfaces. */
+  .card {
+    @apply rounded-2xl border border-line bg-paper;
+    box-shadow: 0 1px 2px rgb(var(--ink) / 0.06);
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-ink-soft transition-colors hover:text-ink;
+  }
+  .pill-on {
+    @apply bg-ink text-wall hover:text-wall;
+  }
+  .num {
+    @apply font-mono tabular-nums;
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
