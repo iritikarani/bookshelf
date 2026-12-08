@@ -383,6 +383,7 @@ function ShelfRow({
   const headingId = `shelf-${shelf.id}-name`;
   // A real shelf doesn't say "top shelf". Only names the reader chose are shown on the wood.
   const showName = !isPlainShelfName(shelf.name);
+  const description = shelf.description?.trim() || null;
   const rowRef = useRef<HTMLDivElement | null>(null);
   useGlide(rowRef);
 
@@ -397,6 +398,7 @@ function ShelfRow({
         <h2 id={headingId} className={showName ? "px-3 pt-3 font-serif text-base leading-tight opacity-80 md:px-4 md:text-lg" : "sr-only"}>
           {shelf.name}
         </h2>
+        {description && <p className={`px-3 text-xs italic leading-snug opacity-70 md:px-4 md:text-sm ${showName ? "pt-0.5" : "pt-3"}`}>{description}</p>}
         {note && <div className="px-3 pt-2 md:px-4">{note}</div>}
         <div
           ref={(n) => {
@@ -404,7 +406,7 @@ function ShelfRow({
             rowRef.current = n;
           }}
           data-shelf-row={shelf.id}
-          className={`shelf-row shelf-scroll relative flex ${items.length ? "min-h-[calc(var(--cover-h)+20px)]" : "min-h-[calc(var(--cover-h)*0.6)]"} items-end gap-[3px] overflow-x-auto px-3 pb-0 ${showName ? "pt-4" : "pt-7"} md:px-4 ${isOver ? "bg-accent/10" : ""}`}
+          className={`shelf-row shelf-scroll relative flex ${items.length ? "min-h-[calc(var(--cover-h)+20px)]" : "min-h-[calc(var(--cover-h)*0.6)]"} items-end gap-[3px] overflow-x-auto px-3 pb-0 ${showName || description ? "pt-4" : "pt-7"} md:px-4 ${isOver ? "bg-accent/10" : ""}`}
           role="list"
           aria-label={`${shelf.name} shelf`}
         >
