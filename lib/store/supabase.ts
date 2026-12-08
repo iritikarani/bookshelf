@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient, type User } from "@supabase/supabase
 import type { AuthUser, Book, Decor, GuestNote, Profile, PublicShelf, PublicShelfCard, ReadingGoal, ReadingSession, Room, Shelf } from "../types";
 import type { Store } from "./types";
 import { cleanRules, type SmartShelf } from "../smartShelves";
+import { EMPTY_COLLECTION, type CollectionData, type CollectionKind } from "../types";
 import { siteUrl } from "../basePath";
 
 /** Supabase's sign-in errors, said kindly and with what to do next. */
@@ -25,6 +26,21 @@ export function getSupabase(): SupabaseClient {
 }
 
 const toUser = (u: User | null | undefined): AuthUser | null => (u ? { id: u.id, email: u.email ?? null } : null);
+
+const TABLE: Record<CollectionKind, string> = { locations: "book_locations", editions: "book_editions", copies: "book_copies", loans: "book_loans", wishlist: "wishlist_items" };
+
+/** A database error in words a reader can act on. */
+function collectionError(kind: CollectionKind, e: { message: string; code?: string }): string {
+  if (/relation|schema cache|does not exist/i.test(e.message)) return "The Collection Manager needs one Supabase step first (migration 0016).";
+  if (e.code === "23505") {
+    if (kind === "locations") return "You already have a location with that name.";
+    if (kind === "editions") return "You already have an edition with that ISBN-13.";
+    if (kind === "loans") return "That copy is already out on loan. Mark it returned first.";
+  }
+  if (e.code === "23514") return "One of the values isn’t allowed. Check the dates, prices and lengths.";
+  if (e.code === "42501") return "That change wasn’t allowed.";
+  return e.message;
+}
 
 function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -93,7 +109,7 @@ export const supabaseStore: Store = {
   async load(user) {
     const sb = getSupabase();
     // All four at once: one round trip of waiting instead of four.
-    const [p, s, b, d, r, rs, rg, ss] = await Promise.all([
+    const [p, s, b, d, r, rs, rg, ss, cl, ce, cc, cn, cw] = await Promise.all([
       sb.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       sb.from("shelves").select("*").order("position"),
       sb.from("books").select("*").order("position"),
@@ -102,7 +118,17 @@ export const supabaseStore: Store = {
       sb.from("reading_sessions").select("*").order("session_date", { ascending: false }).order("created_at", { ascending: false }).limit(5000),
       sb.from("reading_goals").select("*"),
       sb.from("smart_shelves").select("*").order("position"),
+      sb.from("book_locations").select("*").order("name"),
+      sb.from("book_editions").select("*"),
+      sb.from("book_copies").select("*"),
+      sb.from("book_loans").select("*").order("lent_date", { ascending: false }),
+      sb.from("wishlist_items").select("*").order("created_at"),
     ]);
+    // Before migration 0016 there are no Collection Manager tables: the page says so instead of failing.
+    const collectionReady = ![cl, ce, cc, cn, cw].some((x) => x.error);
+    const collection: CollectionData = collectionReady
+      ? ({ locations: cl.data ?? [], editions: ce.data ?? [], copies: cc.data ?? [], loans: cn.data ?? [], wishlist: cw.data ?? [] } as CollectionData)
+      : { ...EMPTY_COLLECTION };
     // Before migration 0015 there are no saved smart shelves (the built-in ones still work).
     const smartReady = !ss.error;
     const smartShelves = ss.error ? [] : ((ss.data ?? []) as SmartShelf[]).map((x) => ({ ...x, rules: cleanRules(x.rules) }));
@@ -125,7 +151,7 @@ export const supabaseStore: Store = {
         await sb.from("shelves").insert(DEFAULT_SHELVES.map((s) => ({ ...s, user_id: user.id }))).select(),
       ) as Shelf[];
     }
-    return { profile, shelves, books, decor, rooms, sessions, goals, trackerReady, smartShelves, smartReady };
+    return { profile, shelves, books, decor, rooms, sessions, goals, trackerReady, smartShelves, smartReady, collection, collectionReady };
   },
   async insertBook(userId, draft, position) {
     return check(await getSupabase().from("books").insert({ ...withoutEmptyPage(draft), user_id: userId, position }).select().single()) as Book;
@@ -211,6 +237,19 @@ export const supabaseStore: Store = {
   },
   async deleteSession(id) {
     check(await getSupabase().from("reading_sessions").delete().eq("id", id));
+  },
+  async insertCollectionRow(userId, kind, row) {
+    const { data, error } = await getSupabase().from(TABLE[kind]).insert({ ...row, user_id: userId }).select().single();
+    if (error) throw new Error(collectionError(kind, error));
+    return data as never;
+  },
+  async updateCollectionRow(kind, id, patch) {
+    const { data, error } = await getSupabase().from(TABLE[kind]).update(patch).eq("id", id).select().single();
+    if (error) throw new Error(collectionError(kind, error));
+    return data as never;
+  },
+  async deleteCollectionRow(kind, id) {
+    check(await getSupabase().from(TABLE[kind]).delete().eq("id", id));
   },
   async insertSmartShelf(userId, shelf) {
     const { data, error } = await getSupabase().from("smart_shelves").insert({ ...shelf, rules: cleanRules(shelf.rules), user_id: userId }).select().single();
