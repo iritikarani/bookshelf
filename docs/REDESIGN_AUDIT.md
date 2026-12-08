@@ -37,6 +37,8 @@ Existing: `profiles`, `shelves`, `books`, `decor`, `rooms`, `guestbook` (migrati
 
 Added so far: `0014_reading_tracker.sql` creates `reading_sessions` and `reading_goals` with row level security, a rollback in `supabase/rollbacks/`. Neither table is read by any public function.
 
+Phase 2 added `0015_smart_shelves.sql` (`smart_shelves`: saved rules only, private, rollback included).
+
 Planned, in order: editions, copies, locations, loans, wishlist (Phase 3); notes, book memories and reviews as records (Phase 5); follows, activity, clubs, challenges, notifications, privacy settings (Phase 7). `books` stays the per-user catalogue row; editions and copies hang off it so one title with three editions is one book with three copies.
 
 ## Order and why
