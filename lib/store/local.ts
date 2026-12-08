@@ -1,8 +1,6 @@
 import type { AuthUser, Book, Decor, GuestNote, Profile, PublicShelf, ReadingGoal, ReadingSession, Room, Shelf } from "../types";
 import type { LibraryData, Store } from "./types";
 import { cleanRules, type SmartShelf } from "../smartShelves";
-import { applyBookRemoved, applyDelete, applyUpsert } from "../inventory";
-import { EMPTY_COLLECTION, type CollectionMap } from "../types";
 
 const KEY = "exlibris:local:v3";
 const GUESTBOOK_KEY = "exlibris:local:guestbook";
@@ -49,7 +47,6 @@ function read(): LibraryData {
       d.sessions ??= [];
       d.goals ??= [];
       d.smartShelves ??= [];
-      d.collection ??= { ...EMPTY_COLLECTION };
       return d;
     }
   } catch {
@@ -96,7 +93,7 @@ export const localStore: Store = {
   async signOut() {},
 
   async load() {
-    return { ...read(), trackerReady: true, smartReady: true, collectionReady: true };
+    return { ...read(), trackerReady: true, smartReady: true };
   },
   async insertBook(userId, draft, position) {
     const now = new Date().toISOString();
@@ -141,30 +138,6 @@ export const localStore: Store = {
       d.books = d.books.filter((b) => b.id !== id);
       // Like the database: a book's reading sessions go with it.
       d.sessions = (d.sessions ?? []).filter((s) => s.book_id !== id);
-      d.collection = applyBookRemoved(d.collection ?? EMPTY_COLLECTION, id);
-    });
-  },
-  async insertCollectionRow(userId, kind, row) {
-    return mutate((d) => {
-      const now = new Date().toISOString();
-      const full = { ...row, id: uid(), user_id: userId, created_at: now, updated_at: now } as unknown as CollectionMap[typeof kind];
-      d.collection = applyUpsert(d.collection ?? EMPTY_COLLECTION, kind, full);
-      return full;
-    });
-  },
-  async updateCollectionRow(kind, id, patch) {
-    return mutate((d) => {
-      const c = d.collection ?? EMPTY_COLLECTION;
-      const have = (c[kind] as { id: string }[]).find((r) => r.id === id);
-      if (!have) throw new Error("That item no longer exists.");
-      const full = { ...have, ...patch, id, updated_at: new Date().toISOString() } as unknown as CollectionMap[typeof kind];
-      d.collection = applyUpsert(c, kind, full);
-      return full;
-    });
-  },
-  async deleteCollectionRow(kind, id) {
-    mutate((d) => {
-      d.collection = applyDelete(d.collection ?? EMPTY_COLLECTION, kind, id);
     });
   },
   async insertSession(userId, draft) {
@@ -242,9 +215,6 @@ export const localStore: Store = {
       d.shelves = d.shelves.filter((s) => !gone.has(s.id));
       const goneBooks = new Set(d.books.filter((b) => gone.has(b.shelf_id)).map((b) => b.id));
       d.sessions = (d.sessions ?? []).filter((s) => !goneBooks.has(s.book_id));
-      let c = d.collection ?? EMPTY_COLLECTION;
-      for (const bid of goneBooks) c = applyBookRemoved(c, bid);
-      d.collection = c;
       d.books = d.books.filter((b) => !gone.has(b.shelf_id));
       d.decor = d.decor.filter((x) => !gone.has(x.shelf_id));
     });
