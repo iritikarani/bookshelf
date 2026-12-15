@@ -63,7 +63,6 @@ export function ReadingTrackerPage({ onOpen, onAdd, onNotice }: { onOpen: (b: Bo
   const [yFrom, yTo] = periodRange("year", today);
   const finishedYear = valueInRange("books", [yFrom, yTo], sessions, books);
   const pagesYear = valueInRange("pages", [yFrom, yTo], sessions, books);
-  const minutesYear = valueInRange("minutes", [yFrom, yTo], sessions, books);
   const progress = goalProgress(goals, profile?.reading_goal, sessions, books, today);
   const bookOf = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
   const recent = sessions.slice(0, 5);
@@ -115,10 +114,9 @@ export function ReadingTrackerPage({ onOpen, onAdd, onNotice }: { onOpen: (b: Bo
       <div id="trk-panel" role="tabpanel" aria-labelledby={`trk-tab-${view}`}>
         {view === "overview" && (
           <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
               <Tile label={`Finished in ${today.slice(0, 4)}`} value={String(finishedYear)} sub={finishedYear === 1 ? "book" : "books"} />
               <Tile label="Pages this year" value={pagesYear.toLocaleString()} sub="from logged sessions" />
-              <Tile label="Reading time" value={minutesYear ? fmtMinutes(minutesYear) : "0m"} sub="where you entered a time" />
               <Tile label="Current streak" value={`${streak.current}`} sub={`${streak.current === 1 ? "day" : "days"} · best ${streak.longest}`} />
             </div>
 
