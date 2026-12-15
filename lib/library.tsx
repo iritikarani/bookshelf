@@ -54,7 +54,7 @@ interface LibraryContextValue {
   clearError(): void;
 
   addBook(draft: BookDraft): Promise<Book>;
-  updateBook(id: string, patch: Partial<BookDraft>): Promise<void>;
+  updateBook(id: string, patch: Partial<BookDraft>, opts?: { skipAutoLog?: boolean }): Promise<void>;
   removeBook(id: string): Promise<void>;
   /** Move a book or decor item to `toIndex` among all items on `toShelfId`. */
   moveItem(id: string, toShelfId: string, toIndex: number): Promise<void>;
@@ -122,6 +122,9 @@ interface LibraryContextValue {
 }
 
 const NO_SESSIONS: ReadingSession[] = [];
+/** client_id prefix of sessions the app logged by itself from a page change. */
+const AUTO_SESSION_PREFIX = "auto-";
+const newClientId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
 const NO_GOALS: ReadingGoal[] = [];
 const NO_SMART: SmartShelf[] = [];
 const NO_NOTES: BookNote[] = [];
@@ -408,7 +411,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   );
 
   const updateBook = useCallback(
-    async (id: string, patch: Partial<BookDraft>) => {
+    async (id: string, patch: Partial<BookDraft>, opts?: { skipAutoLog?: boolean }) => {
       const current = dataRef.current?.books.find((b) => b.id === id);
       if (!current) return;
       const { shelf_id, ...rest } = patch;
@@ -419,9 +422,51 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         },
       );
       if (shelf_id && shelf_id !== current.shelf_id) await sendToShelf(id, shelf_id);
+      if (!opts?.skipAutoLog) await syncSessionWithPage(current, rest.current_page);
     },
     [run, sendToShelf],
   );
+
+  /**
+   * The tracker follows the page you're on, so there's no second place to update. Moving a book you're
+   * reading forward logs the pages in between as a session for today; correcting the page back down
+   * trims today's automatic sessions so the day's total stays true. Nothing is logged when a book
+   * starts (Want to read → Reading with a page already set), only for pages read from then on.
+   */
+  const syncSessionWithPage = async (before: Book, newPage: number | null | undefined) => {
+    const u = userRef.current;
+    const d = dataRef.current;
+    if (!u || !d || d.trackerReady === false || newPage === undefined || newPage === null) return;
+    if (before.status !== "reading") return;
+    const prev = before.current_page ?? 0;
+    const today = todayISO();
+    try {
+      if (newPage > prev) {
+        const row = await store.insertSession(u.id, {
+          book_id: before.id,
+          session_date: today,
+          start_page: prev,
+          end_page: newPage,
+          duration_minutes: null,
+          note: null,
+          client_id: `${AUTO_SESSION_PREFIX}${newClientId()}`,
+        });
+        setData((cur) => (cur ? { ...cur, sessions: [row, ...(cur.sessions ?? []).filter((s) => s.id !== row.id)] } : cur));
+      } else if (newPage < prev) {
+        const stale = (d.sessions ?? []).filter((s) => s.book_id === before.id && s.session_date === today && s.client_id?.startsWith(AUTO_SESSION_PREFIX) && s.end_page > newPage);
+        for (const s of stale) {
+          await store.deleteSession(s.id);
+          setData((cur) => (cur ? { ...cur, sessions: (cur.sessions ?? []).filter((x) => x.id !== s.id) } : cur));
+          if (s.start_page < newPage) {
+            const row = await store.insertSession(u.id, { book_id: s.book_id, session_date: s.session_date, start_page: s.start_page, end_page: newPage, duration_minutes: null, note: null, client_id: `${AUTO_SESSION_PREFIX}${newClientId()}` });
+            setData((cur) => (cur ? { ...cur, sessions: [row, ...(cur.sessions ?? []).filter((x) => x.id !== row.id)] } : cur));
+          }
+        }
+      }
+    } catch {
+      // The page itself is saved; a missed automatic session must never block that.
+    }
+  };
 
   const removeBook = useCallback(
     async (id: string) => {
@@ -771,7 +816,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const patch = progressPatch(book, draft, finished);
       if (Object.keys(patch).length) {
         try {
-          await updateBook(book.id, patch);
+          await updateBook(book.id, patch, { skipAutoLog: true });
         } catch {
           return "Your session is saved, but the book’s page couldn’t be updated. Try again from the book.";
         }
