@@ -207,8 +207,11 @@ function AppInner() {
   const openIndex = openBook ? openList.findIndex((b) => b.id === openBook.id) : 0;
 
   // Status changes keep the rating and finish date honest: only finished books keep a rating.
-  const markBook = (b: Book, patch: MarkPatch) =>
-    lib.updateBook(b.id, patch.status && patch.status !== "read" ? { ...patch, rating: 0, date_finished: null } : patch.status === "read" && !b.date_finished ? { ...patch, date_finished: todayISO() } : patch);
+  const markBook = (b: Book, patch: MarkPatch) => {
+    // Moving a book to "Reading" stamps today as the start date (an existing start date is kept).
+    const startedToday = patch.status === "reading" && (b.status === "to_read" || !b.date_started) ? { date_started: todayISO() } : {};
+    return lib.updateBook(b.id, patch.status && patch.status !== "read" ? { ...patch, ...startedToday, rating: 0, date_finished: null } : patch.status === "read" && !b.date_finished ? { ...patch, date_finished: todayISO() } : patch);
+  };
   const startAdd = () => {
     setEditing(null);
     setDiscovered(null);
