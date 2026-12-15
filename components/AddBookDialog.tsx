@@ -494,7 +494,12 @@ function AddBookForm({
       {/* ── The essentials ── */}
       <div>
         <span className="label">Where is it in your reading?</span>
-        <MarkPicker favourite={favourite} status={status} onFavourite={setFavourite} onStatus={setStatus} />
+        <MarkPicker favourite={favourite} status={status} onFavourite={setFavourite} onStatus={(s) => {
+          setStatus(s);
+          // Moving from "Want to read" to "Reading" sets the start date to today (any other
+          // switch to Reading only fills it in when it's empty).
+          if (s === "reading" && (status === "to_read" || !dateStarted)) setDateStarted(todayISO());
+        }} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
