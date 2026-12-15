@@ -18,10 +18,7 @@ export interface GoalDef {
 export const GOAL_DEFS: GoalDef[] = [
   { period: "year", metric: "books", title: "Books this year", unit: "books", hint: "Counts books you mark as finished this calendar year." },
   { period: "month", metric: "books", title: "Books this month", unit: "books", hint: "Counts books finished this month." },
-  { period: "week", metric: "pages", title: "Pages this week", unit: "pages", hint: "Pages from your logged sessions, Monday to Sunday." },
-  { period: "week", metric: "minutes", title: "Reading time this week", unit: "minutes", hint: "Minutes from sessions where you entered a time." },
-  { period: "day", metric: "pages", title: "Pages each day", unit: "pages", hint: "Pages from today’s logged sessions." },
-  { period: "day", metric: "minutes", title: "Minutes each day", unit: "minutes", hint: "Minutes from today’s logged sessions." },
+  { period: "day", metric: "pages", title: "Pages each day", unit: "pages", hint: "Counts automatically as you update the page you’re on in a book." },
 ];
 
 function GoalRow({
