@@ -177,6 +177,12 @@ export function valueInRange(metric: GoalMetric, range: [string, string], sessio
   return sum;
 }
 
+/** The recurring goals a reader can set (the yearly book goal lives on the profile). */
+export const GOAL_CHOICES: { period: GoalPeriod; metric: GoalMetric }[] = [
+  { period: "month", metric: "books" },
+  { period: "day", metric: "pages" },
+];
+
 export interface GoalProgress {
   id: string;
   /** "year" is the yearly book goal that lives on the profile. */
@@ -202,7 +208,8 @@ export function goalProgress(
     return { id, period, metric, target, value, ratio: Math.min(1, value / target), done: value >= target };
   };
   if (yearlyBooks && yearlyBooks > 0) out.push(make("year-books", "year", "books", yearlyBooks));
-  for (const g of goals) if (g.enabled) out.push(make(g.id, g.period, g.metric, g.target));
+  // Only the goals a reader can set today (older week or minutes goals are left in the database, just not shown).
+  for (const g of goals) if (g.enabled && GOAL_CHOICES.some((c) => c.period === g.period && c.metric === g.metric)) out.push(make(g.id, g.period, g.metric, g.target));
   return out;
 }
 
