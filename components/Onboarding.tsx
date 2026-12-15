@@ -11,6 +11,7 @@ import type { Book, DecorKind, ReadStatus } from "@/lib/types";
 import { StylePreview } from "./ArrangeSheet";
 import { BookCover } from "./BookCover";
 import { DECOR, DecorArt } from "./Decor";
+import { todayISO } from "@/lib/date";
 import { SearchIcon } from "./Icons";
 import { ResultCover } from "./ResultCover";
 
@@ -80,7 +81,7 @@ export function Onboarding({ name, onDone }: { name?: string | null; onDone: () 
 
   const setStatus = (b: Book, status: ReadStatus) => {
     setAdded((a) => a.map((x) => (x.id === b.id ? { ...x, status } : x)));
-    updateBook(b.id, { status, rating: 0, date_finished: null });
+    updateBook(b.id, { status, rating: 0, date_finished: null, ...(status === "reading" && (b.status === "to_read" || !b.date_started) ? { date_started: todayISO() } : {}) });
   };
 
   const finish = async () => {
