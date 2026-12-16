@@ -539,6 +539,25 @@ function AddBookForm({
         )}
       </div>
 
+      <div>
+        <span className="label" id="ab-display">On the shelf</span>
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-labelledby="ab-display">
+          {DISPLAY_OPTIONS.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              role="radio"
+              aria-checked={display === d.id}
+              onClick={() => setDisplay(d.id)}
+              className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm ${display === d.id ? "border-accent bg-accent text-accent-ink" : "border-line text-ink-soft hover:text-ink"}`}
+            >
+              <PoseIcon pose={d.id} />
+              {d.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {finished && (
         <div>
           <span className="label" id="ab-rating">Rating</span>
@@ -575,25 +594,6 @@ function AddBookForm({
           </div>
 
           {coverPicker}
-
-          <div>
-            <span className="label" id="ab-display">On the shelf</span>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-labelledby="ab-display">
-              {DISPLAY_OPTIONS.map((d) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={display === d.id}
-                  onClick={() => setDisplay(d.id)}
-                  className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm ${display === d.id ? "border-accent bg-accent text-accent-ink" : "border-line text-ink-soft hover:text-ink"}`}
-                >
-                  <PoseIcon pose={d.id} />
-                  {d.name}
-                </button>
-              ))}
-            </div>
-          </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div>
