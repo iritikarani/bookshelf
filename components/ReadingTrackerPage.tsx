@@ -66,7 +66,23 @@ export function ReadingTrackerPage({ onOpen, onAdd, onNotice }: { onOpen: (b: Bo
   const pagesToday = valueInRange("pages", [today, today], sessions, books);
   const progress = goalProgress(goals, profile?.reading_goal, sessions, books, today);
   const bookOf = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
-  const recent = sessions.slice(0, 5);
+  // Recent sessions show one row per book per day: the day's first page to its last page.
+  const recent = useMemo(() => {
+    const byDay = new Map<string, { key: string; book_id: string; date: string; start: number; end: number; pages: number; minutes: number }>();
+    for (const s of sessions) {
+      const key = `${s.session_date}|${s.book_id}`;
+      const row = byDay.get(key);
+      if (row) {
+        row.start = Math.min(row.start, s.start_page);
+        row.end = Math.max(row.end, s.end_page);
+        row.pages += s.pages_read;
+        row.minutes += s.duration_minutes ?? 0;
+      } else {
+        byDay.set(key, { key, book_id: s.book_id, date: s.session_date, start: s.start_page, end: s.end_page, pages: s.pages_read, minutes: s.duration_minutes ?? 0 });
+      }
+    }
+    return [...byDay.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  }, [sessions]);
 
   const years = useMemo(() => {
     const set = new Set<number>([Number(today.slice(0, 4))]);
@@ -209,11 +225,11 @@ export function ReadingTrackerPage({ onOpen, onAdd, onNotice }: { onOpen: (b: Bo
                 ) : (
                   <ul className="divide-y divide-line">
                     {recent.map((s) => (
-                      <li key={s.id} className="py-2.5 text-sm">
+                      <li key={s.key} className="py-2.5 text-sm">
                         <p className="truncate font-medium">{bookOf.get(s.book_id)?.title ?? "A book"}</p>
                         <p className="text-ink-soft">
-                          {formatDate(s.session_date)} · pages <span className="num">{s.start_page}–{s.end_page}</span>
-                          {s.duration_minutes ? <> · {fmtMinutes(s.duration_minutes)}</> : null}
+                          {formatDate(s.date)} · {s.pages === s.end - s.start ? <>pages <span className="num">{s.start}–{s.end}</span></> : <><span className="num">{s.pages}</span> pages</>}
+                          {s.minutes ? <> · {fmtMinutes(s.minutes)}</> : null}
                         </p>
                       </li>
                     ))}
