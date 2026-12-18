@@ -50,7 +50,7 @@ export function ReadingTrackerPage({ onOpen, onAdd, onNotice }: { onOpen: (b: Bo
   const [logOpen, setLogOpen] = useState(false);
   const [logBook, setLogBook] = useState<string | null>(null);
   const [year, setYear] = useState(Number(today.slice(0, 4)));
-  const [metric, setMetric] = useState<"books" | "pages" | "minutes">("pages");
+  const [metric, setMetric] = useState<"books" | "pages">("pages");
 
   const openLog = (bookId: string | null) => {
     setLogBook(bookId);
@@ -63,6 +63,7 @@ export function ReadingTrackerPage({ onOpen, onAdd, onNotice }: { onOpen: (b: Bo
   const [yFrom, yTo] = periodRange("year", today);
   const finishedYear = valueInRange("books", [yFrom, yTo], sessions, books);
   const pagesYear = valueInRange("pages", [yFrom, yTo], sessions, books);
+  const pagesToday = valueInRange("pages", [today, today], sessions, books);
   const progress = goalProgress(goals, profile?.reading_goal, sessions, books, today);
   const bookOf = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
   const recent = sessions.slice(0, 5);
@@ -114,8 +115,9 @@ export function ReadingTrackerPage({ onOpen, onAdd, onNotice }: { onOpen: (b: Bo
       <div id="trk-panel" role="tabpanel" aria-labelledby={`trk-tab-${view}`}>
         {view === "overview" && (
           <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Tile label={`Finished in ${today.slice(0, 4)}`} value={String(finishedYear)} sub={finishedYear === 1 ? "book" : "books"} />
+              <Tile label="Pages today" value={pagesToday.toLocaleString()} sub={pagesToday === 1 ? "page read" : "pages read"} />
               <Tile label="Pages this year" value={pagesYear.toLocaleString()} sub="from logged sessions" />
               <Tile label="Current streak" value={`${streak.current}`} sub={`${streak.current === 1 ? "day" : "days"} · best ${streak.longest}`} />
             </div>
@@ -257,7 +259,6 @@ export function ReadingTrackerPage({ onOpen, onAdd, onNotice }: { onOpen: (b: Bo
                   [
                     ["books", "Books"],
                     ["pages", "Pages"],
-                    ["minutes", "Time"],
                   ] as const
                 ).map(([id, label]) => (
                   <button key={id} type="button" role="radio" aria-checked={metric === id} onClick={() => setMetric(id)} className={`pill ${metric === id ? "pill-on" : ""}`}>
@@ -268,20 +269,19 @@ export function ReadingTrackerPage({ onOpen, onAdd, onNotice }: { onOpen: (b: Bo
             </div>
 
             <section className="card p-4 md:p-6" aria-label="Month by month">
-              <h2 className="mb-2 font-serif text-2xl">{metric === "books" ? "Books finished" : metric === "pages" ? "Pages read" : "Minutes read"} per month, {year}</h2>
+              <h2 className="mb-2 font-serif text-2xl">{metric === "books" ? "Books finished" : "Pages read"} per month, {year}</h2>
               <BarChart
                 data={series.map((p) => ({ label: p.label, value: p[metric] }))}
-                title={`${metric === "books" ? "Books finished" : metric === "pages" ? "Pages read" : "Minutes read"} per month in ${year}`}
-                unit={metric === "minutes" ? "minutes" : metric}
+                title={`${metric === "books" ? "Books finished" : "Pages read"} per month in ${year}`}
+                unit={metric}
               />
               {metric !== "books" && <p className="mt-1 text-xs text-ink-soft">Counted from the sessions you logged; reading you didn’t log isn’t included.</p>}
             </section>
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
               <Tile label="Finished" value={String(insights.finished)} sub={`in ${year}`} />
               <Tile label="Average rating" value={insights.avgRating !== null ? formatRating(Math.round(insights.avgRating * 10) / 10) : "–"} sub={insights.avgRating !== null ? "of finished books you rated" : "no rated books yet"} />
               <Tile label="Average length" value={insights.avgLength !== null ? `${insights.avgLength}` : "–"} sub={insights.avgLength !== null ? "pages per finished book" : "needs page counts"} />
-              <Tile label="Reading pace" value={insights.pace !== null ? `${Math.round(insights.pace)}` : "–"} sub={insights.pace !== null ? "pages an hour (timed sessions)" : "log a time to see it"} />
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">
