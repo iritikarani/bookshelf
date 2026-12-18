@@ -442,12 +442,27 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     const today = todayISO();
     try {
       if (newPage > prev) {
+        // One row per book per day: extend today's automatic row(s) that run up to this page
+        // instead of adding another, so 200→213→236→284 shows once as 200–284.
+        const todays = (d.sessions ?? []).filter((s) => s.book_id === before.id && s.session_date === today && s.client_id?.startsWith(AUTO_SESSION_PREFIX));
+        const chain: ReadingSession[] = [];
+        let edge = prev;
+        for (;;) {
+          const link = todays.find((s) => s.end_page === edge && !chain.includes(s));
+          if (!link) break;
+          chain.push(link);
+          edge = link.start_page;
+        }
+        for (const s of chain) {
+          await store.deleteSession(s.id);
+          setData((cur) => (cur ? { ...cur, sessions: (cur.sessions ?? []).filter((x) => x.id !== s.id) } : cur));
+        }
         const row = await store.insertSession(u.id, {
           book_id: before.id,
           session_date: today,
-          start_page: prev,
+          start_page: edge,
           end_page: newPage,
-          duration_minutes: null,
+          duration_minutes: chain.find((s) => s.duration_minutes)?.duration_minutes ?? null,
           note: null,
           client_id: `${AUTO_SESSION_PREFIX}${newClientId()}`,
         });
