@@ -3,9 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { todayISO } from "@/lib/date";
 import { validateSession, type SessionInput } from "@/lib/tracker";
-import { clockText, minutesFromMs, type ReadingTimer } from "@/lib/useReadingTimer";
 import type { Book, ReadingSession } from "@/lib/types";
-import { PauseIcon, PlayIcon, StopIcon } from "./Icons";
 import { Sheet } from "./Sheet";
 
 const digits = (s: string) => s.replace(/\D/g, "").slice(0, 6);
@@ -17,7 +15,7 @@ const newId = () =>
 const ORDER: Record<Book["status"], number> = { reading: 0, to_read: 1, dnf: 2, read: 3 };
 
 /**
- * Log a reading session by hand or with the timer. One save moves the book too (its page, its
+ * Log a reading session by hand. One save moves the book too (its page, its
  * status and start date), so there's no second place to update. Nothing is saved with a bad page
  * range, a future date or a session that was already logged.
  */
@@ -27,7 +25,6 @@ export function LogSessionSheet({
   books,
   sessions,
   initialBookId,
-  timer,
   onSave,
   onSaved,
 }: {
@@ -36,7 +33,6 @@ export function LogSessionSheet({
   books: Book[];
   sessions: ReadingSession[];
   initialBookId: string | null;
-  timer: ReadingTimer;
   onSave: (input: SessionInput, finished: boolean, clientId: string) => Promise<string | null>;
   onSaved: (message: string) => void;
 }) {
@@ -46,7 +42,6 @@ export function LogSessionSheet({
   const [date, setDate] = useState(today);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
-  const [minutes, setMinutes] = useState("");
   const [note, setNote] = useState("");
   const [finished, setFinished] = useState(false);
   const [finishedTouched, setFinishedTouched] = useState(false);
@@ -63,7 +58,6 @@ export function LogSessionSheet({
     setFinished(false);
     setFinishedTouched(false);
     setError(null);
-    if (timer.active && timer.bookId !== id) timer.setBook(id || null);
   };
 
   // Each time the sheet opens: a fresh form (and a fresh duplicate-protection id).
@@ -72,10 +66,9 @@ export function LogSessionSheet({
     setClientId(newId());
     setDate(todayISO());
     setNote("");
-    setMinutes("");
     setError(null);
     setBusy(false);
-    const first = (timer.active ? timer.bookId : null) ?? initialBookId ?? sorted[0]?.id ?? "";
+    const first = initialBookId ?? sorted[0]?.id ?? "";
     pickBook(first);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -86,15 +79,10 @@ export function LogSessionSheet({
   const suggestFinish = Boolean(book && book.status !== "read" && book.pages && endN === book.pages);
   const finishChecked = finishedTouched ? finished : suggestFinish;
 
-  const useTimerTime = () => {
-    timer.stop();
-    setMinutes(String(minutesFromMs(timer.elapsedMs)));
-  };
-
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    const input: SessionInput = { book_id: bookId, session_date: date, start_page: toInt(start), end_page: endN, duration_minutes: toInt(minutes), note };
+    const input: SessionInput = { book_id: bookId, session_date: date, start_page: toInt(start), end_page: endN, duration_minutes: null, note };
     const problem = validateSession(input, book, sessions, todayISO());
     if (problem) return setError(problem);
     setBusy(true);
@@ -102,7 +90,6 @@ export function LogSessionSheet({
     const result = await onSave(input, book?.status !== "read" && finishChecked, clientId);
     setBusy(false);
     if (result) return setError(result);
-    if (timer.active) timer.reset();
     onSaved(`Logged ${(endN ?? 0) - (toInt(start) ?? 0)} pages of “${book?.title}”.`);
     onClose();
   };
@@ -128,46 +115,7 @@ export function LogSessionSheet({
             </select>
           </div>
 
-          <section aria-label="Reading timer" className="rounded-xl border border-line bg-wall/60 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="label !mb-0">Timer (optional)</p>
-                <p className="num text-3xl leading-tight" role="timer" aria-live="off">
-                  {clockText(timer.elapsedMs)}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {!timer.active && (
-                  <button type="button" className="btn-primary" onClick={() => timer.start(bookId || null)} disabled={!bookId}>
-                    <PlayIcon width={16} height={16} /> Start
-                  </button>
-                )}
-                {timer.running && (
-                  <button type="button" className="btn-ghost" onClick={timer.pause}>
-                    <PauseIcon width={16} height={16} /> Pause
-                  </button>
-                )}
-                {timer.active && !timer.running && (
-                  <button type="button" className="btn-ghost" onClick={timer.resume}>
-                    <PlayIcon width={16} height={16} /> Resume
-                  </button>
-                )}
-                {timer.active && (
-                  <>
-                    <button type="button" className="btn-primary" onClick={useTimerTime}>
-                      <StopIcon width={16} height={16} /> Stop and use time
-                    </button>
-                    <button type="button" className="btn-ghost" onClick={timer.reset}>
-                      Discard
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-            <p className="mt-2 text-xs text-ink-soft">The timer keeps running if you close this. You never have to use it: type the minutes yourself below, or leave them empty.</p>
-          </section>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-3 gap-3">
             <div>
               <label htmlFor="ls-date" className="label">
                 Day
@@ -186,22 +134,10 @@ export function LogSessionSheet({
               </label>
               <input id="ls-end" className="field num" inputMode="numeric" placeholder={book?.pages ? `up to ${book.pages}` : ""} value={end} onChange={(e) => setEnd(digits(e.target.value))} />
             </div>
-            <div>
-              <label htmlFor="ls-min" className="label">
-                Minutes
-              </label>
-              <input id="ls-min" className="field num" inputMode="numeric" placeholder="optional" value={minutes} onChange={(e) => setMinutes(digits(e.target.value).slice(0, 4))} />
-            </div>
           </div>
           {endN != null && toInt(start) != null && endN > (toInt(start) as number) && (
             <p className="-mt-2 text-sm text-ink-soft">
               <span className="num">{endN - (toInt(start) as number)}</span> pages
-              {toInt(minutes) ? (
-                <>
-                  {" "}
-                  in <span className="num">{toInt(minutes)}</span> min
-                </>
-              ) : null}
             </p>
           )}
 
