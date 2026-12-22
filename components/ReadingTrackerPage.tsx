@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { useLibrary } from "@/lib/library";
 import { formatDate, todayISO } from "@/lib/date";
 import { estimateFinish, fmtMinutes, goalProgress, insightsFor, monthlySeries, periodRange, readingStreak, sessionsOfBook, streakRuns, totalsByDay, valueInRange } from "@/lib/tracker";
-import { clockText, useReadingTimer } from "@/lib/useReadingTimer";
 import type { Book } from "@/lib/types";
 import { BarChart, CountBars } from "./BarChart";
 import { BookCover } from "./BookCover";
@@ -45,7 +44,6 @@ export function ReadingTrackerPage({ onOpen, onAdd, onNotice }: { onOpen: (b: Bo
   const lib = useLibrary();
   const { books, sessions, goals, trackerReady, profile } = lib;
   const today = todayISO();
-  const timer = useReadingTimer();
   const [view, setView] = useState<View>("overview");
   const [logOpen, setLogOpen] = useState(false);
   const [logBook, setLogBook] = useState<string | null>(null);
@@ -106,18 +104,6 @@ export function ReadingTrackerPage({ onOpen, onAdd, onNotice }: { onOpen: (b: Bo
         <p role="status" className="card mb-5 px-4 py-3 text-sm">
           Logging sessions needs one Supabase step: run <code className="font-mono">supabase/migrations/0014_reading_tracker.sql</code> in the SQL editor. Your books and shelves aren’t affected.
         </p>
-      )}
-
-      {timer.active && (
-        <div className="card mb-5 flex flex-wrap items-center justify-between gap-3 border-accent px-4 py-3">
-          <p className="text-sm">
-            <span className="font-medium">{timer.running ? "Timer running" : "Timer paused"}</span> · <span className="num">{clockText(timer.elapsedMs)}</span>
-            {timer.bookId && bookOf.get(timer.bookId) ? <> · {bookOf.get(timer.bookId)!.title}</> : null}
-          </p>
-          <button type="button" className="btn-primary px-3 py-1.5" onClick={() => openLog(timer.bookId)}>
-            Finish and log
-          </button>
-        </div>
       )}
 
       <div role="tablist" aria-label="Tracker sections" className="no-scrollbar mb-6 flex gap-1 overflow-x-auto rounded-full bg-paper/70 p-1 ring-1 ring-line/70 md:inline-flex">
@@ -221,7 +207,7 @@ export function ReadingTrackerPage({ onOpen, onAdd, onNotice }: { onOpen: (b: Bo
               <section aria-label="Recent sessions" className="card p-4 md:p-5">
                 <h2 className="mb-3 font-serif text-2xl">Recent sessions</h2>
                 {recent.length === 0 ? (
-                  <p className="text-sm text-ink-soft">Nothing logged yet. Use Log a session after you read, by hand or with the timer.</p>
+                  <p className="text-sm text-ink-soft">Nothing logged yet. Use Log a session after you read.</p>
                 ) : (
                   <ul className="divide-y divide-line">
                     {recent.map((s) => (
@@ -350,7 +336,6 @@ export function ReadingTrackerPage({ onOpen, onAdd, onNotice }: { onOpen: (b: Bo
         books={books}
         sessions={sessions}
         initialBookId={logBook}
-        timer={timer}
         onSave={lib.logSession}
         onSaved={onNotice}
       />
