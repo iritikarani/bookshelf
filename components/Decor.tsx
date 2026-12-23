@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useState, Fragment, type CSSProperties, type ReactNode } from "react";
 import type { DecorKind } from "@/lib/types";
 
 interface DecorSpec {
@@ -165,23 +165,6 @@ export const DECOR: DecorSpec[] = [
     ),
   },
   {
-    kind: "stack",
-    name: "Stacked books",
-    h: 0.4,
-    viewBox: [92, 44],
-    art: (
-      <>
-        <rect x="10" y="2" width="70" height="12" rx="1.5" fill="#c8cbf0" />
-        <rect x="74" y="4" width="4" height="8" fill="#f8f4ec" />
-        <rect x="4" y="15" width="80" height="13" rx="1.5" fill="#f2c4c0" />
-        <rect x="78" y="17" width="4" height="9" fill="#f8f4ec" />
-        <rect x="8" y="29" width="78" height="14" rx="1.5" fill="#bfe3cf" />
-        <rect x="80" y="31" width="4" height="10" fill="#f8f4ec" />
-        <path d="M18 8h30M14 21h40M18 36h36" stroke="rgba(0,0,0,.18)" strokeWidth="1.5" />
-      </>
-    ),
-  },
-  {
     kind: "chai",
     name: "Kulhad chai",
     h: 0.36,
@@ -330,6 +313,65 @@ export const DECOR: DecorSpec[] = [
       </>
     ),
   },
+  {
+    kind: "teddy", name: "Teddy bear", h: 0.55, viewBox: [60, 70],
+    art: (
+      <>
+        <g fill="#a9774a"><circle cx="17" cy="12" r="8" /><circle cx="43" cy="12" r="8" /><ellipse cx="30" cy="48" rx="17" ry="18" /><ellipse cx="11" cy="45" rx="6" ry="11" transform="rotate(30 11 45)" /><ellipse cx="49" cy="45" rx="6" ry="11" transform="rotate(-30 49 45)" /><circle cx="30" cy="23" r="17" /><circle cx="15" cy="61" r="9" /><circle cx="45" cy="61" r="9" /></g>
+        <g fill="#d9b48c"><circle cx="17" cy="12" r="4" /><circle cx="43" cy="12" r="4" /><ellipse cx="30" cy="29" rx="8" ry="6.5" /><ellipse cx="30" cy="51" rx="9" ry="11" /><circle cx="15" cy="62" r="4.5" /><circle cx="45" cy="62" r="4.5" /></g>
+        <g fill="#2b1d14"><circle cx="23" cy="20" r="2" /><circle cx="37" cy="20" r="2" /><ellipse cx="30" cy="26.5" rx="3" ry="2" /></g>
+        <path d="M30 28v3m-4 1q4 3 8 0" stroke="#2b1d14" fill="none" />
+        <path d="M30 40l-9-4v8zM30 40l9-4v8z" fill="#9d3f4a" />
+      </>
+    ),
+  },
+  {
+    kind: "snowglobe", name: "Snow globe", h: 0.55, viewBox: [60, 72],
+    art: (
+      <>
+        <circle cx="30" cy="30" r="27" fill="#b9d6e6" />
+        <path d="M6 42q24-10 48 0-8 14-24 14T6 42z" fill="#f7fafc" />
+        <path d="M24 16l-10 16h5l-8 12h26l-8-12h5z" fill="#3f6b52" />
+        <path d="M36 45V34l8-7 8 7v11z" fill="#a9564a" />
+        <g fill="#fff"><circle cx="13" cy="20" r="1.4" /><circle cx="39" cy="12" r="1.2" /><circle cx="47" cy="22" r="1.5" /><circle cx="32" cy="24" r="1" /><circle cx="10" cy="32" r="1" /></g>
+        <path d="M10 24q4-14 18-17" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" opacity=".7" />
+        <path d="M12 54h36l6 16H6z" fill="#6b4329" />
+        <path d="M10 60h40" stroke="#d4af5a" strokeWidth="2" />
+      </>
+    ),
+  },
+  {
+    kind: "recordplayer", name: "Record player", h: 0.42, viewBox: [90, 52],
+    art: (
+      <>
+        <rect x="4" y="20" width="82" height="28" rx="4" fill="#7a4e32" />
+        <path d="M8 27h74M8 41h74" stroke="#5e3a24" />
+        <ellipse cx="38" cy="19" rx="30" ry="9" fill="#1b1a1a" />
+        <g fill="none" stroke="#4a4747" strokeWidth=".7"><ellipse cx="38" cy="19" rx="24" ry="7" /><ellipse cx="38" cy="19" rx="17" ry="5" /></g>
+        <ellipse cx="38" cy="19" rx="9" ry="3" fill="#c4573f" />
+        <circle cx="38" cy="19" r="1" fill="#eee" />
+        <path d="M76 8v8L58 22" stroke="#cfcac2" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        <circle cx="76" cy="9" r="4" fill="#aaa49c" />
+        <circle cx="74" cy="34" r="3.5" fill="#d4af5a" />
+        <path d="M12 48v3M78 48v3" stroke="#2b1d14" strokeWidth="5" />
+      </>
+    ),
+  },
+  {
+    kind: "fishbowl", name: "Goldfish bowl", h: 0.55, viewBox: [64, 64],
+    art: (
+      <>
+        <path d="M18 8h28c10 6 16 15 16 26 0 17-13 28-30 28S2 51 2 34C2 23 8 14 18 8z" fill="rgba(215,235,240,.4)" stroke="#c9d8de" strokeWidth="1.5" />
+        <path d="M4 26q14-4 28 0t28 0c1 3 2 5 2 8 0 17-13 28-30 28S2 51 2 34z" fill="rgba(110,180,205,.6)" />
+        <path d="M14 56q18 8 36 0l-4-4q-14 4-28 0z" fill="#c8a978" />
+        <path d="M46 54q-6-10 0-20 4 10 0 20z" fill="#4f8a4a" />
+        <path d="M17 40q9-10 19 0-10 10-19 0zM35 40l9-7v14z" fill="#f08a2e" />
+        <circle cx="22" cy="38" r="1.3" fill="#2b1d14" />
+        <ellipse cx="32" cy="8" rx="15" ry="3" fill="none" stroke="#e6f0f3" strokeWidth="2" />
+        <path d="M9 36q0-14 11-21" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity=".7" />
+      </>
+    ),
+  },
   // ── Reading rewards (unlocked by finishing books, see lib/rewards.ts) ──
   {
     kind: "cactus",
@@ -410,6 +452,20 @@ export const DECOR: DecorSpec[] = [
   },
 ];
 
+/** Fine detail drawn over an object's base shapes: veins, grain, reflections, fur. */
+const DETAIL: Partial<Record<DecorKind, ReactNode>> = {
+  plant: <path d="M40 36V12M28 40V22M52 40V22M20 54L20 36M60 54V36M25 62l3 28" stroke="#d7e8cc" strokeWidth=".8" opacity=".55" fill="none" />,
+  succulent: <path d="M25 8v16M12 16l10 9M38 16l-10 9M14 32l3 14" stroke="#eef8f0" strokeWidth=".7" opacity=".7" />,
+  pampas: <path d="M14 14l8 16M24 4l4 20M44 14l-8 18M18 8l3 14M38 12l-1 14M17 92q-2 18 3 30" stroke="#fff8ea" strokeWidth=".9" opacity=".8" fill="none" />,
+  candles: <path d="M13 20v28M36 30v18M12 19q3 5 5 2t5 1" stroke="#fff" strokeWidth="1.5" opacity=".7" fill="none" />,
+  globe: <path d="M6 34h48M30 10v48M30 10q-22 24 0 48M30 10q22 24 0 48" stroke="#fff" strokeWidth=".6" opacity=".45" fill="none" />,
+  camera: <><circle cx="38" cy="30" r="11" fill="none" stroke="#8a847c" /><path d="M31 27q2-5 8-6" stroke="#fff" strokeWidth="1.5" fill="none" /></>,
+  chai: <path d="M19 27l2 16M15 35h30M16 40h28" stroke="#e2a27c" strokeWidth=".6" opacity=".6" />,
+  cat: <path d="M14 42L4 40M14 44L5 46M26 42l10-2M26 44l9 2M48 30l3 6M54 32l3 6M70 32l3 5" stroke="#fbe3c4" strokeWidth=".7" />,
+  diya: <path d="M10 33q4 8 16 10" stroke="#fff3c4" strokeWidth="1.5" fill="none" />,
+  monstera: <path d="M14 38L12 20M73 30l8-20M44 24l6-16" stroke="#35632f" />,
+};
+
 export const decorSpec = (kind: DecorKind) => DECOR.find((d) => d.kind === kind) ?? DECOR[0];
 
 /** Size in shelf units: height follows the cover height so decor scales on phones. */
@@ -420,9 +476,34 @@ export function decorSize(kind: DecorKind): CSSProperties {
 
 export function DecorArt({ kind, className = "" }: { kind: DecorKind; className?: string }) {
   const d = decorSpec(kind);
+  const id = useId();
+  const [w, h] = d.viewBox;
+  const off = Math.max(w, h) * 0.04;
   return (
     <svg viewBox={`0 0 ${d.viewBox[0]} ${d.viewBox[1]}`} className={`block h-full w-full ${className}`} aria-hidden>
-      {d.art}
+      {/* Light from the top left: a highlight on those edges, shade on the opposite ones. */}
+      <filter id={id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+        {([["shade", -off, "#1a0e05", 0.45], ["light", off, "#fff6e0", 0.4]] as const).map(([name, by, color, alpha]) => (
+          <Fragment key={name}>
+            <feOffset in="SourceAlpha" dx={by} dy={by} />
+            <feComposite in="SourceAlpha" operator="out" />
+            <feGaussianBlur stdDeviation={off * 0.6} result="rim" />
+            <feFlood floodColor={color} floodOpacity={alpha} />
+            <feComposite in2="rim" operator="in" />
+            <feComposite in2="SourceAlpha" operator="in" result={name} />
+          </Fragment>
+        ))}
+        <feMerge>
+          <feMergeNode in="SourceGraphic" />
+          <feMergeNode in="shade" />
+          <feMergeNode in="light" />
+        </feMerge>
+      </filter>
+      <ellipse cx={w / 2} cy={h - 2} rx={w * 0.4} ry="2" fill="rgba(0,0,0,.22)" />
+      <g filter={`url(#${id})`}>
+        {d.art}
+        {DETAIL[kind]}
+      </g>
     </svg>
   );
 }
