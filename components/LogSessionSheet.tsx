@@ -53,7 +53,7 @@ export function LogSessionSheet({
     setBookId(id);
     const b = books.find((x) => x.id === id);
     // Pick up where you left off.
-    setStart(b?.status === "read" ? "0" : String(b?.current_page ?? 0));
+    setStart(b?.status === "read" ? "0" : String(Math.max(b?.current_page ?? 0, ...sessions.filter((s) => s.book_id === id).map((s) => s.end_page))));
     setEnd("");
     setFinished(false);
     setFinishedTouched(false);
