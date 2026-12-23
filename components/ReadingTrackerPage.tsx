@@ -214,7 +214,7 @@ export function ReadingTrackerPage({ onOpen, onAdd, onNotice }: { onOpen: (b: Bo
                       <li key={s.key} className="py-2.5 text-sm">
                         <p className="truncate font-medium">{bookOf.get(s.book_id)?.title ?? "A book"}</p>
                         <p className="text-ink-soft">
-                          {formatDate(s.date)} · {s.pages === s.end - s.start ? <>pages <span className="num">{s.start + 1}–{s.end}</span></> : <><span className="num">{s.pages}</span> pages</>}
+                          {formatDate(s.date)} · {s.pages > 0 && s.pages === s.end - s.start ? <>pages <span className="num">{s.start + 1}–{s.end}</span></> : <><span className="num">{s.pages}</span> pages</>}
                           {s.minutes ? <> · {fmtMinutes(s.minutes)}</> : null}
                         </p>
                       </li>
