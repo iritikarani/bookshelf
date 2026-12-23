@@ -40,6 +40,10 @@ export type DecorKind =
   | "cat"
   | "quill"
   | "fairyjar"
+  | "teddy"
+  | "snowglobe"
+  | "recordplayer"
+  | "fishbowl"
   // reading rewards
   | "cactus"
   | "monstera"
