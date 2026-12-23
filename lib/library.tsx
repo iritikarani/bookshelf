@@ -9,7 +9,7 @@ import { DECOR } from "@/components/Decor";
 import type { RoomSettings } from "./room";
 import type { AuthUser, Book, BookDraft, Decor, DecorKind, GoalMetric, GoalPeriod, Profile, ReadingGoal, ReadingSession, Room, Shelf, ShelfItem, ShelfStyle, BookNote, NoteDraft, ReviewDetails, ReviewDetailsPatch } from "./types";
 import { cleanDetails, cleanNote, isEmptyDetails, validateDetails, validateNote } from "./journal";
-import { progressPatch, toDraft, validateSession, type SessionInput } from "./tracker";
+import { countedSessions, progressPatch, toDraft, validateSession, type SessionInput } from "./tracker";
 import { todayISO } from "./date";
 import { cleanRules, isEmptyRules, MAX_SMART_SHELVES, type SmartRules, type SmartShelf } from "./smartShelves";
 
@@ -958,6 +958,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // What the screens show and total: overlapping pages are counted once.
+  const sessions = useMemo(() => countedSessions(data?.sessions ?? NO_SESSIONS, data?.books ?? []), [data?.sessions, data?.books]);
+
   const value: LibraryContextValue = {
     user,
     authReady,
@@ -1000,7 +1003,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     setUsername,
     saveProfile,
     importBooks,
-    sessions: data?.sessions ?? NO_SESSIONS,
+    sessions,
     goals: data?.goals ?? NO_GOALS,
     trackerReady: data?.trackerReady !== false,
     logSession,
