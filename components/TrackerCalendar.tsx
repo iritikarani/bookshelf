@@ -178,7 +178,7 @@ export function TrackerCalendar({ sessions, books, today, onDelete }: { sessions
                   <div className="min-w-0 text-sm">
                     <p className="truncate font-medium">{bookOf.get(s.book_id)?.title ?? "A book"}</p>
                     <p className="text-ink-soft">
-                      Pages <span className="num">{s.start_page + 1}–{s.end_page}</span> ({s.pages_read})
+                      {s.pages_read > 0 ? <>Pages <span className="num">{s.start_page + 1}–{s.end_page}</span> ({s.pages_read})</> : "No new pages"}
                       {s.duration_minutes ? <> · {fmtMinutes(s.duration_minutes)}</> : null}
                     </p>
                     {s.note && <p className="mt-0.5 text-ink-soft">“{s.note}”</p>}
