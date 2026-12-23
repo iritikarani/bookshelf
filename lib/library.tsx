@@ -410,11 +410,21 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     [moveItem],
   );
 
+  // Page edits can arrive faster than React re-renders, so the page we last saved for each book (and
+  // the page the data showed when we saved it) is remembered here, and the logging runs one at a time.
+  const pageSeen = useRef(new Map<string, { before: number | null; written: number }>());
+  const syncQueue = useRef<Promise<void>>(Promise.resolve());
+
   const updateBook = useCallback(
     async (id: string, patch: Partial<BookDraft>, opts?: { skipAutoLog?: boolean }) => {
       const current = dataRef.current?.books.find((b) => b.id === id);
       if (!current) return;
       const { shelf_id, ...rest } = patch;
+      // The page this book was on just before this change.
+      const entry = pageSeen.current.get(id);
+      const dataPage = current.current_page ?? null;
+      const prevPage = entry && dataPage === entry.before ? entry.written : (dataPage ?? 0);
+      if (rest.current_page !== undefined && rest.current_page !== null) pageSeen.current.set(id, { before: dataPage, written: rest.current_page });
       await run(
         (cur) => ({ ...cur, books: cur.books.map((b) => (b.id === id ? { ...b, ...rest } : b)) }),
         async () => {
@@ -422,61 +432,56 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         },
       );
       if (shelf_id && shelf_id !== current.shelf_id) await sendToShelf(id, shelf_id);
-      if (!opts?.skipAutoLog) await syncSessionWithPage(current, rest.current_page);
+      if (!opts?.skipAutoLog && current.status === "reading" && rest.current_page !== undefined && rest.current_page !== null) {
+        const newPage = rest.current_page;
+        syncQueue.current = syncQueue.current.then(() => syncSessionWithPage(id, prevPage, newPage)).catch(() => {});
+        await syncQueue.current;
+      }
     },
     [run, sendToShelf],
   );
 
   /**
-   * The tracker follows the page you're on, so there's no second place to update. Moving a book you're
-   * reading forward logs the pages in between as a session for today; correcting the page back down
-   * trims today's automatic sessions so the day's total stays true. Nothing is logged when a book
-   * starts (Want to read → Reading with a page already set), only for pages read from then on.
+   * The tracker follows the page you're on, with one automatic row per book per day. The day's row
+   * starts where the previous day ended (or where you were when you began that day) and ends at your
+   * page now, so it can never double count: moving the page forward extends it, correcting it back
+   * down shortens it, and any leftover automatic rows for the day are folded into it.
    */
-  const syncSessionWithPage = async (before: Book, newPage: number | null | undefined) => {
+  const syncSessionWithPage = async (bookId: string, prev: number, newPage: number) => {
     const u = userRef.current;
     const d = dataRef.current;
-    if (!u || !d || d.trackerReady === false || newPage === undefined || newPage === null) return;
-    if (before.status !== "reading") return;
-    const prev = before.current_page ?? 0;
+    if (!u || !d || d.trackerReady === false) return;
     const today = todayISO();
+    const mine = (d.sessions ?? []).filter((s) => s.book_id === bookId);
+    const todays = mine.filter((s) => s.session_date === today && s.client_id?.startsWith(AUTO_SESSION_PREFIX));
+    const handLogged = mine.filter((s) => s.session_date === today && !s.client_id?.startsWith(AUTO_SESSION_PREFIX));
+    const earlier = mine.filter((s) => s.session_date < today);
+    const anchor = earlier.length ? Math.max(...earlier.map((s) => s.end_page)) : undefined;
+    let start = anchor !== undefined && anchor <= prev ? anchor : todays.length ? Math.min(...todays.map((s) => s.start_page)) : prev;
+    // Pages you logged by hand today are already counted; start after them.
+    const handEnd = Math.max(-1, ...handLogged.map((s) => s.end_page).filter((e) => e <= newPage));
+    if (handEnd > start) start = handEnd;
+    if (todays.length === 1 && todays[0].start_page === start && todays[0].end_page === newPage) return;
+    const setSessions = (fn: (rows: ReadingSession[]) => ReadingSession[]) => {
+      if (dataRef.current) dataRef.current = { ...dataRef.current, sessions: fn(dataRef.current.sessions ?? []) };
+      setData((cur) => (cur ? { ...cur, sessions: fn(cur.sessions ?? []) } : cur));
+    };
     try {
-      if (newPage > prev) {
-        // One row per book per day: extend today's automatic row(s) that run up to this page
-        // instead of adding another, so 200→213→236→284 shows once as 200–284.
-        const todays = (d.sessions ?? []).filter((s) => s.book_id === before.id && s.session_date === today && s.client_id?.startsWith(AUTO_SESSION_PREFIX));
-        const chain: ReadingSession[] = [];
-        let edge = prev;
-        for (;;) {
-          const link = todays.find((s) => s.end_page === edge && !chain.includes(s));
-          if (!link) break;
-          chain.push(link);
-          edge = link.start_page;
-        }
-        for (const s of chain) {
-          await store.deleteSession(s.id);
-          setData((cur) => (cur ? { ...cur, sessions: (cur.sessions ?? []).filter((x) => x.id !== s.id) } : cur));
-        }
+      for (const s of todays) {
+        await store.deleteSession(s.id);
+        setSessions((rows) => rows.filter((x) => x.id !== s.id));
+      }
+      if (newPage > start) {
         const row = await store.insertSession(u.id, {
-          book_id: before.id,
+          book_id: bookId,
           session_date: today,
-          start_page: edge,
+          start_page: start,
           end_page: newPage,
-          duration_minutes: chain.find((s) => s.duration_minutes)?.duration_minutes ?? null,
+          duration_minutes: null,
           note: null,
           client_id: `${AUTO_SESSION_PREFIX}${newClientId()}`,
         });
-        setData((cur) => (cur ? { ...cur, sessions: [row, ...(cur.sessions ?? []).filter((s) => s.id !== row.id)] } : cur));
-      } else if (newPage < prev) {
-        const stale = (d.sessions ?? []).filter((s) => s.book_id === before.id && s.session_date === today && s.client_id?.startsWith(AUTO_SESSION_PREFIX) && s.end_page > newPage);
-        for (const s of stale) {
-          await store.deleteSession(s.id);
-          setData((cur) => (cur ? { ...cur, sessions: (cur.sessions ?? []).filter((x) => x.id !== s.id) } : cur));
-          if (s.start_page < newPage) {
-            const row = await store.insertSession(u.id, { book_id: s.book_id, session_date: s.session_date, start_page: s.start_page, end_page: newPage, duration_minutes: null, note: null, client_id: `${AUTO_SESSION_PREFIX}${newClientId()}` });
-            setData((cur) => (cur ? { ...cur, sessions: [row, ...(cur.sessions ?? []).filter((x) => x.id !== row.id)] } : cur));
-          }
-        }
+        setSessions((rows) => [row, ...rows.filter((x) => x.id !== row.id)]);
       }
     } catch {
       // The page itself is saved; a missed automatic session must never block that.
