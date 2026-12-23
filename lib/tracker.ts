@@ -113,6 +113,27 @@ export function progressPatch(book: Book, draft: Pick<SessionDraft, "session_dat
   return { status: "reading", current_page: draft.end_page, date_started: started };
 }
 
+/**
+ * Sessions as they should be counted: a page is never counted twice. Each one starts no earlier
+ * than the furthest page already logged for that book, so overlapping rows (old ones too) only add
+ * the new pages. Stored rows aren't changed. Sessions dated after a book's finish date are a
+ * re-read and are left as they are.
+ */
+export function countedSessions(sessions: ReadingSession[], books: Pick<Book, "id" | "date_finished">[]): ReadingSession[] {
+  const finished = new Map(books.map((b) => [b.id, b.date_finished]));
+  const reached = new Map<string, number>();
+  const counted = new Map<string, ReadingSession>();
+  const oldestFirst = [...sessions].sort((a, b) => a.session_date.localeCompare(b.session_date) || a.start_page - b.start_page || a.end_page - b.end_page);
+  for (const s of oldestFirst) {
+    const done = finished.get(s.book_id);
+    if (done && s.session_date > done) continue;
+    const from = Math.min(s.end_page, Math.max(s.start_page, reached.get(s.book_id) ?? 0));
+    counted.set(s.id, { ...s, start_page: from, pages_read: s.end_page - from });
+    reached.set(s.book_id, Math.max(reached.get(s.book_id) ?? 0, s.end_page));
+  }
+  return sessions.map((s) => counted.get(s.id) ?? s);
+}
+
 // ───────────────────────── totals, streaks, goals ─────────────────────────
 
 export interface DayTotals {
