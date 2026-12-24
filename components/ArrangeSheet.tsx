@@ -357,7 +357,6 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
                 </button>
               ))}
             </div>
-            <p className="mt-1.5 text-sm text-ink-soft">You can also tap the lamp in your room.</p>
           </fieldset>
 
           <PillRow
