@@ -162,7 +162,8 @@ export function BookSpine({ book }: { book: SpineBook }) {
 
   // Fit the title: the room along the spine for it, and how long its longest line is.
   const hf = heightFactor(book.pages);
-  const along = 129 * hf * (kind === "leather" ? 0.44 : kind === "hardback" ? 0.52 : 0.58);
+  // A lying book gives up some length to the pages showing at one end and the gilt rules.
+  const along = 129 * hf * (kind === "leather" ? 0.44 : kind === "hardback" ? 0.52 : 0.58) * (book.display === "stack" ? 0.82 : 1);
   const maxSize = style === "serif" ? 15 : 10;
   const fits = (lines: string[], across: number) => Math.min(across, along / Math.max(...lines.map((l) => emWidth(l, style, measured))), maxSize);
   let lines = titleLines(book.title, false);
@@ -196,10 +197,13 @@ export function BookSpine({ book }: { book: SpineBook }) {
   const gloss = kind === "paperback" && variant % 4 === 0;
 
   return (
-    <div className="book-solid" style={{ "--book": base, "--curve": 0.8 + (variant % 5) * 0.1 } as CSSProperties}>
+    <div className={`book-solid ${lying ? "book-solid--lying" : ""}`} style={{ "--book": base, "--curve": 0.8 + (variant % 5) * 0.1 } as CSSProperties}>
     {!lying && <span aria-hidden className="book-head" />}
+    {lying && <span aria-hidden className="lying-top" />}
     <div className={`spine spine--${kind} ${marked ? "spine--marked" : ""} ${gloss ? "spine--gloss" : ""}`} style={{ backgroundColor: base, color: ink }}>
-      {kind === "hardback" && (
+      {lying && <span aria-hidden className="lying-pages" />}
+      {lying && <span aria-hidden className="lying-bands" />}
+      {kind === "hardback" && !lying && (
         <>
           <span aria-hidden className="spine-cap top-0" />
           <span aria-hidden className="spine-cap bottom-0" />
