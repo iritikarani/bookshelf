@@ -74,7 +74,7 @@ export const DECOR: DecorSpec[] = [
   {
     kind: "candles",
     name: "Candles",
-    h: 0.5,
+    h: 0.62,
     viewBox: [60, 60],
     art: (
       <>
@@ -150,7 +150,7 @@ export const DECOR: DecorSpec[] = [
   {
     kind: "camera",
     name: "Vintage camera",
-    h: 0.4,
+    h: 0.5,
     viewBox: [72, 50],
     art: (
       <>
@@ -167,7 +167,7 @@ export const DECOR: DecorSpec[] = [
   {
     kind: "chai",
     name: "Kulhad chai",
-    h: 0.36,
+    h: 0.47,
     viewBox: [60, 52],
     art: (
       <>
@@ -314,7 +314,7 @@ export const DECOR: DecorSpec[] = [
     ),
   },
   {
-    kind: "teddy", name: "Teddy bear", h: 0.55, viewBox: [60, 70],
+    kind: "teddy", name: "Teddy bear", h: 0.7, viewBox: [60, 70],
     art: (
       <>
         <g fill="#a9774a"><circle cx="17" cy="12" r="8" /><circle cx="43" cy="12" r="8" /><ellipse cx="30" cy="48" rx="17" ry="18" /><ellipse cx="11" cy="45" rx="6" ry="11" transform="rotate(30 11 45)" /><ellipse cx="49" cy="45" rx="6" ry="11" transform="rotate(-30 49 45)" /><circle cx="30" cy="23" r="17" /><circle cx="15" cy="61" r="9" /><circle cx="45" cy="61" r="9" /></g>
@@ -376,7 +376,7 @@ export const DECOR: DecorSpec[] = [
   {
     kind: "cactus",
     name: "Little cactus",
-    h: 0.46,
+    h: 0.58,
     viewBox: [44, 64],
     art: (
       <>
