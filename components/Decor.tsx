@@ -41,7 +41,7 @@ export const DECOR: DecorSpec[] = [
   {
     kind: "succulent",
     name: "Succulent",
-    h: 0.42,
+    h: 0.55,
     viewBox: [50, 50],
     art: (
       <>
