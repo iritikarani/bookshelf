@@ -183,6 +183,7 @@ function MangoBranch() {
 export function RoomWindow({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   return (
     <div className={`room-window relative ${className}`} aria-hidden>
+      <div className="window-recess" />
       <div className="window-rod" />
       <div className="window-frame">
         <div className="window-sky">

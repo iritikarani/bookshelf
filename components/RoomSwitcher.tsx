@@ -77,7 +77,7 @@ export function RoomSwitcher() {
 
 const IDEAS = ["Study", "Fiction corner", "Winter nook", "To-read pile", "Poetry room", "Childhood favourites", "Hindi books", "Book club"];
 
-function NewRoomSheet({ open, onClose, onCreate, count, finished }: { open: boolean; onClose: () => void; onCreate: (name: string, style: ShelfStyle) => Promise<boolean>; count: number; finished: number }) {
+export function NewRoomSheet({ open, onClose, onCreate, count, finished }: { open: boolean; onClose: () => void; onCreate: (name: string, style: ShelfStyle) => Promise<boolean>; count: number; finished: number }) {
   const [name, setName] = useState("");
   const [style, setStyle] = useState<ShelfStyle>("cottage");
   const [busy, setBusy] = useState(false);

@@ -19,12 +19,12 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { playBookSound } from "@/lib/bookSounds";
-import { hashString, heightFactor } from "@/lib/covers";
+import { coverColorOf, hashString, heightFactor } from "@/lib/covers";
 import { motionLevel } from "@/lib/motion";
 import type { Structure } from "@/lib/themes";
 import type { Book, Decor, Shelf, ShelfItem } from "@/lib/types";
 import { BookCover } from "./BookCover";
-import { BookSpine, LEAN_DEG, PILE_MAX, leanSize, spineSize, stackSize } from "./BookSpine";
+import { BookSpine, LEAN_DEG, PILE_MAX, leanSize, spineSize, spineWidthPx, stackSize } from "./BookSpine";
 import { DecorArt, decorSize, decorSpec } from "./Decor";
 import { DustPuff, useBurst } from "./Living";
 import { MARKS, MarkChips, Ribbons, matchesFilter, type MarkFilter } from "./Marks";
@@ -337,7 +337,8 @@ function ItemVisual({ item }: { item: ShelfItem }) {
     );
   if (item.book.display === "cover")
     return (
-      <span className="shelf-item-shadow cover-3d">
+      <span className="shelf-item-shadow cover-3d" style={{ "--book": coverColorOf(item.book), "--thick": `${Math.round(spineWidthPx(item.book.pages) / 5)}px` } as CSSProperties}>
+        <span aria-hidden className="cover-head" />
         <span className="cover-face">
           <BookCover book={item.book} />
         </span>
@@ -450,7 +451,11 @@ function ShelfRow({
           <div className="shelf-end w-2 shrink-0" aria-hidden />
         </div>
       </section>
-      {board && <div className="plank" aria-hidden />}
+      {board && (
+        <div className="plank" aria-hidden>
+          <span className="plank-edge" />
+        </div>
+      )}
     </>
   );
 }
