@@ -1,10 +1,8 @@
 /* Lifelike materials and windows: a deep view outside, glass, folded curtains, moving weather,
-   and grain in the woodwork and walls. Overlays are see-through, so chosen colours still show. */
+   and grain in the woodwork. Overlays are see-through, so chosen colours still show. */
 .room[data-style] {
   --tex-grain-h: url("./textures/wood-h.png");
   --tex-grain-v: url("./textures/wood-v.png");
-  --tex-paint: url("./textures/plaster.png");
-  --tex-plaster: url("./textures/plaster.png");
 }
 
 /* ── the window ── */

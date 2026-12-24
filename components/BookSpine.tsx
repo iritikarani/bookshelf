@@ -121,7 +121,7 @@ function useFontsMeasured(): boolean {
   return ready;
 }
 
-type SpineBook = Pick<Book, "title" | "author" | "cover_color" | "cover_url" | "uploaded_cover" | "pages"> & Partial<Pick<Book, "year_published" | "status" | "favourite" | "display">>;
+type SpineBook = Pick<Book, "title" | "author" | "cover_color" | "cover_url" | "uploaded_cover" | "pages"> & Partial<Pick<Book, "year_published" | "status" | "favourite">>;
 type SpineKind = "paperback" | "hardback" | "leather";
 
 /** Old books are bound in leather, long ones are hardbacks, the rest paperbacks. */
@@ -162,8 +162,7 @@ export function BookSpine({ book }: { book: SpineBook }) {
 
   // Fit the title: the room along the spine for it, and how long its longest line is.
   const hf = heightFactor(book.pages);
-  // A lying book gives up some length to the pages showing at one end and the gilt rules.
-  const along = 129 * hf * (kind === "leather" ? 0.44 : kind === "hardback" ? 0.52 : 0.58) * (book.display === "stack" ? 0.82 : 1);
+  const along = 129 * hf * (kind === "leather" ? 0.44 : kind === "hardback" ? 0.52 : 0.58);
   const maxSize = style === "serif" ? 15 : 10;
   const fits = (lines: string[], across: number) => Math.min(across, along / Math.max(...lines.map((l) => emWidth(l, style, measured))), maxSize);
   let lines = titleLines(book.title, false);
@@ -191,19 +190,9 @@ export function BookSpine({ book }: { book: SpineBook }) {
   const author = picked && authorFit(picked) >= 5.2 ? picked : "";
   const authorSize = `calc(${authorFit(author || "x").toFixed(1)}px * var(--spine-scale))`;
 
-  // A book lying flat shows no head from above; standing and leaning ones do.
-  const lying = book.display === "stack";
-  // A few paperbacks have a gloss jacket; which ones depends on the book, so it never changes.
-  const gloss = kind === "paperback" && variant % 4 === 0;
-
   return (
-    <div className={`book-solid ${lying ? "book-solid--lying" : ""}`} style={{ "--book": base, "--curve": 0.8 + (variant % 5) * 0.1 } as CSSProperties}>
-    {!lying && <span aria-hidden className="book-head" />}
-    {lying && <span aria-hidden className="lying-top" />}
-    <div className={`spine spine--${kind} ${marked ? "spine--marked" : ""} ${gloss ? "spine--gloss" : ""}`} style={{ backgroundColor: base, color: ink }}>
-      {lying && <span aria-hidden className="lying-pages" />}
-      {lying && <span aria-hidden className="lying-bands" />}
-      {kind === "hardback" && !lying && (
+    <div className={`spine spine--${kind} ${marked ? "spine--marked" : ""}`} style={{ backgroundColor: base, color: ink }}>
+      {kind === "hardback" && (
         <>
           <span aria-hidden className="spine-cap top-0" />
           <span aria-hidden className="spine-cap bottom-0" />
@@ -213,12 +202,6 @@ export function BookSpine({ book }: { book: SpineBook }) {
         <>
           <span aria-hidden className="spine-gilt top-[7%]" />
           <span aria-hidden className="spine-gilt bottom-[7%]" />
-        </>
-      )}
-      {kind === "leather" && (
-        <>
-          <span aria-hidden className="spine-hub top-[24%]" />
-          <span aria-hidden className="spine-hub bottom-[24%]" />
         </>
       )}
       {kind === "paperback" && book.status === "read" && <span aria-hidden className="spine-creases" />}
@@ -235,7 +218,6 @@ export function BookSpine({ book }: { book: SpineBook }) {
           {author}
         </span>
       )}
-    </div>
     </div>
   );
 }
