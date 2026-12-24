@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-/** The reader's own pages. "home" is the default, with no hash in the URL. */
+/** The reader's own pages. "shelf" (the room) is the default, with no hash in the URL. */
 export type AppTab = "home" | "shelf" | "tracker" | "discover" | "journal" | "profile";
 /** A public shelf's pages. */
 export type PublicTab = "shelf" | "books" | "quotes" | "year";
@@ -12,7 +12,8 @@ const PUBLIC_TABS: readonly PublicTab[] = ["shelf", "books", "quotes", "year"];
 // Older links: the quote wall now lives in the journal, the reading year on the profile.
 const APP_OLD: Record<string, AppTab> = { quotes: "journal", year: "profile" };
 
-function useHashTab<T extends string>(tabs: readonly T[], fallback: T, aliases: Record<string, T> = {}) {
+function useHashTab<T extends string>(tabs: readonly T[], aliases: Record<string, T> = {}) {
+  const fallback = "shelf" as T;
   const read = (): T => {
     const h = typeof window === "undefined" ? "" : window.location.hash.slice(1);
     return aliases[h] ?? tabs.find((t) => t === h) ?? fallback;
@@ -39,6 +40,6 @@ function useHashTab<T extends string>(tabs: readonly T[], fallback: T, aliases: 
 }
 
 /** Current page of the reader's own app, mirrored in the URL hash (survives reloads, back/forward). */
-export const useTab = () => useHashTab(APP_TABS, "home", APP_OLD);
+export const useTab = () => useHashTab(APP_TABS, APP_OLD);
 /** Current page of a public shelf. */
-export const usePublicTab = () => useHashTab(PUBLIC_TABS, "shelf");
+export const usePublicTab = () => useHashTab(PUBLIC_TABS);

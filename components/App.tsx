@@ -17,7 +17,6 @@ import { MARKS, matchesFilter, type MarkFilter } from "./Marks";
 import { RoomScene } from "./RoomScene";
 import { AddBookDialog } from "./AddBookDialog";
 import { ArrangeSheet } from "./ArrangeSheet";
-import { BASE_PATH } from "@/lib/basePath";
 import { BookDetail } from "./BookDetail";
 import { BookOpening } from "./BookOpening";
 import { DecorSheet } from "./DecorSheet";
@@ -39,7 +38,6 @@ import { MoreMenu } from "./MoreMenu";
 import { Onboarding } from "./Onboarding";
 import { BrushIcon, GearIcon, MailIcon, PlusIcon, ShareIcon, ShelvesIcon, XIcon } from "./Icons";
 import { GuestbookSheet } from "./Guestbook";
-import { HAVEN_TEXTURES, HavenEntrance, HavenLedge, useHaven } from "./Haven";
 import { RoomSwitcher } from "./RoomSwitcher";
 import { SoundButton } from "./SoundButton";
 import { Settings } from "./Settings";
@@ -64,7 +62,7 @@ function AppInner() {
   useRoomClock(profile?.room);
   const season = useSeason(profile?.room);
   const [openId, setOpenId] = useState<string | null>(null);
-  /** In the bookshop look a book first opens to its review; this is the one turned to its full pages. */
+  /** On the shelf a book first opens to its review; this is the one turned to its full pages. */
   const [fullId, setFullId] = useState<string | null>(null);
   // Rename a collection (or delete it, to null) on every book that's in it. Books stay where they are.
   const retag = (from: string, to: string | null) => {
@@ -138,12 +136,9 @@ function AppInner() {
     store.deleteGuestNote(id).catch(() => {});
   };
   const [arrangeOpen, setArrangeOpen] = useState(false);
-  const [havenOn, setHaven] = useHaven();
   const [decorId, setDecorId] = useState<string | null>(null);
   const aesthetic = aestheticOf(profile?.shelf_style);
-  // The bookshop look covers Home and the room. Decorating shows the room's own style.
-  const haven = havenOn && (tab === "home" || tab === "shelf");
-  const structure = haven ? "case" : structureOf(aesthetic, profile?.room);
+  const structure = structureOf(aesthetic, profile?.room);
 
   const [filter, setFilter] = useState<MarkFilter>("all");
   // My Shelf as the room, or as status shelves (Reading / Want to Read / Finished / Favourites).
@@ -229,7 +224,7 @@ function AppInner() {
   const quoteLook = { styleId: aesthetic.id, room: profile?.room, publicUrl };
 
   return (
-    <div data-style={haven ? "academia" : aesthetic.id} data-haven={haven ? "" : undefined} {...roomAttrs(profile?.room, undefined, season)} style={haven ? { ...roomStyle({ lampTone: profile?.room?.lampTone, lampLevel: profile?.room?.lampLevel }), ...HAVEN_TEXTURES } : roomStyle(profile?.room)} className="room flex min-h-dvh flex-col pb-28 md:pb-12">
+    <div data-style={aesthetic.id} {...roomAttrs(profile?.room, undefined, season)} style={roomStyle(profile?.room)} className="room flex min-h-dvh flex-col pb-28 md:pb-12">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-paper focus:px-3 focus:py-2">
         Skip to shelves
       </a>
@@ -243,7 +238,7 @@ function AppInner() {
             </button>
             <MoreMenu
               items={[
-                { label: "Decorate room", icon: <BrushIcon width={18} height={18} />, onSelect: () => (setTab("shelf"), setHaven(false), setArrangeOpen(true)) },
+                { label: "Decorate room", icon: <BrushIcon width={18} height={18} />, onSelect: () => (setTab("shelf"), setArrangeOpen(true)) },
                 { label: "Edit shelves", icon: <ShelvesIcon width={18} height={18} />, onSelect: () => setShelvesOpen(true) },
                 { label: "Import from Goodreads", icon: <span className="inline-block w-[18px] text-center font-serif font-bold" aria-hidden>g</span>, onSelect: () => setImportOpen(true) },
                 { label: "Share shelf", icon: <ShareIcon width={18} height={18} />, onSelect: () => setShareOpen(true), disabled: books.length === 0 },
@@ -260,7 +255,7 @@ function AppInner() {
         {loading ? (
           <ShelfSkeleton />
         ) : tab === "home" ? (
-          <HomePage books={books} name={profile?.display_name ?? ownerName} goal={profile?.reading_goal} onSetGoal={() => setEditProfileOpen(true)} example={showExamples} onOpen={(b) => setOpenId(b.id)} onAdd={startAdd} onImport={() => setImportOpen(true)} onTab={setTab} onRetag={showExamples ? undefined : retag} />
+          <HomePage books={books} name={profile?.display_name ?? ownerName} goal={profile?.reading_goal} onSetGoal={() => setEditProfileOpen(true)} rooms={lib.rooms.length} example={showExamples} onOpen={(b) => setOpenId(b.id)} onAdd={startAdd} onImport={() => setImportOpen(true)} onTab={setTab} onRetag={showExamples ? undefined : retag} />
         ) : tab === "tracker" ? (
           <ReadingTrackerPage onOpen={(b) => setOpenId(b.id)} onAdd={startAdd} onNotice={setNotice} />
         ) : tab === "discover" ? (
@@ -330,11 +325,6 @@ function AppInner() {
             ) : (
               <>
                 {!showExamples && <RoomSwitcher />}
-                {haven && <div className="haven-backdrop" style={{ backgroundImage: `url(${BASE_PATH}/haven/reading-room.jpg)` }} aria-hidden />}
-                {haven && <HavenEntrance name={lib.rooms.find((r) => r.id === lib.activeRoomId)?.name ?? "My Library"} />}
-                <button type="button" onClick={() => setHaven(!havenOn)} className="mb-3 self-end text-sm text-ink-soft underline underline-offset-2 hover:text-ink">
-                  {havenOn ? "Use my own room style" : "Use the bookshop look"}
-                </button>
                 <MarkFilterBar value={filter} onChange={setFilter} books={roomBooks} />
                 <RoomScene standing={structure === "case"}>
                   {showExamples ? (
@@ -366,7 +356,6 @@ function AppInner() {
                       fit
                     />
                   )}
-                  {haven && <HavenLedge />}
                 </RoomScene>
               </>
             )}
@@ -375,12 +364,12 @@ function AppInner() {
         )}
       </main>
 
-      {openBook && haven && tab === "shelf" && fullId !== openBook.id && (
+      {openBook && tab === "shelf" && fullId !== openBook.id && (
         <BookOpening key={openBook.id} book={openBook} onClose={() => setOpenId(null)} onReadMore={() => setFullId(openBook.id)} />
       )}
 
       <BookDetail
-        book={haven && tab === "shelf" && openBook && fullId !== openBook.id ? null : openBook}
+        book={tab === "shelf" && openBook && fullId !== openBook.id ? null : openBook}
         shelves={isExample(openBook ?? { id: "" }) ? [EXAMPLE_SHELF] : labelledShelves}
         index={openIndex}
         shelfSize={openList.length}

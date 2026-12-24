@@ -15,7 +15,6 @@ import { ProgressBar, progressPercent } from "./ReadingProgress";
 import { StarDisplay } from "./StarRating";
 import { MemoryNotes, ReadingIdentity, ReadingTimeline } from "./Universe";
 import { openJournalAt } from "./JournalPage";
-import { HavenHome } from "./Haven";
 import { CollectionsShelf } from "./Collections";
 import { LibraryStats } from "./LibraryStats";
 import { SmartShelves } from "./SmartShelves";
@@ -34,6 +33,7 @@ const newest = (a: Book, b: Book) => b.created_at.localeCompare(a.created_at);
 export function HomePage({
   books,
   name,
+  rooms,
   goal,
   onSetGoal,
   example,
@@ -45,6 +45,7 @@ export function HomePage({
 }: {
   books: Book[];
   name?: string | null;
+  rooms: number;
   goal?: number | null;
   onSetGoal?: () => void;
   example: boolean;
@@ -63,6 +64,7 @@ export function HomePage({
   const thisYear = finished.filter((b) => yearOf(b.date_finished) === now.getFullYear());
   const pages = thisYear.reduce((s, b) => s + (b.pages ?? 0), 0);
   const avg = averageRating(thisYear);
+  const recent = [...books].sort(newest).slice(0, 12);
   // The favourite to show: the most recently finished favourite, else any favourite.
   const favourite = books.filter((b) => b.favourite).sort((a, b) => (b.date_finished ?? b.updated_at).localeCompare(a.date_finished ?? a.updated_at))[0];
 
@@ -77,8 +79,6 @@ export function HomePage({
           {name ? `, ${name}` : ""}.
         </h1>
       </div>
-
-      <HavenHome onEnter={() => onTab("shelf")} />
 
       {example ? (
         <EmptyState
@@ -100,6 +100,8 @@ export function HomePage({
         </EmptyState>
       ) : (
         <>
+          <ShelfCard books={recent} total={books.length} rooms={rooms} onOpen={() => onTab("shelf")} />
+
           <nav aria-label="Quick actions" className="flex flex-wrap gap-2">
             <button type="button" className="btn-primary" onClick={onAdd}>
               <PlusIcon width={16} height={16} /> Add a book
@@ -202,6 +204,40 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
       <dd className="font-mono text-2xl font-medium">{value}</dd>
       <dt className="mt-0.5 text-xs uppercase tracking-wider text-ink-soft">{label}</dt>
     </div>
+  );
+}
+
+/** The way into the room: the newest books standing on a little shelf. */
+function ShelfCard({ books, total, rooms, onOpen }: { books: Book[]; total: number; rooms: number; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="group block w-full overflow-hidden rounded-3xl bg-paper/80 text-left shadow-sm ring-1 ring-line/70 transition hover:shadow-md"
+    >
+      <div className="flex items-end gap-1.5 overflow-hidden px-5 pt-6 md:gap-2 md:px-6" aria-hidden>
+        {books.map((b, i) => (
+          <div
+            key={b.id}
+            className="h-[88px] w-[58px] shrink-0 overflow-hidden rounded-[2px] shadow-md transition-transform duration-300 group-hover:-translate-y-1 md:h-[112px] md:w-[74px]"
+            style={{ transitionDelay: `${i * 25}ms` }}
+          >
+            <BookCover book={b} />
+          </div>
+        ))}
+      </div>
+      <div className="plank mx-3 rounded-sm" aria-hidden />
+      <div className="flex items-center justify-between gap-3 px-5 py-4 md:px-6">
+        <div>
+          <p className="font-serif text-xl">My Shelf</p>
+          <p className="text-sm text-ink-soft">
+            {total} {total === 1 ? "book" : "books"}
+            {rooms > 1 ? ` in ${rooms} rooms` : ""}
+          </p>
+        </div>
+        <span className="btn-primary pointer-events-none">Open my room ›</span>
+      </div>
+    </button>
   );
 }
 

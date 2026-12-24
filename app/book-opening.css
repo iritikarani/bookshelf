@@ -1,0 +1,127 @@
+/* A tapped book opens like a book (components/BookOpening.tsx). */
+/* ── opening a book ── */
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  perspective: 1600px;
+  overflow: hidden;
+}
+.opening-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(120, 70, 25, 0.55), rgba(10, 5, 2, 0.88) 70%);
+  animation: opening-fade 300ms ease both;
+}
+.opening-book {
+  --page-w: min(88vw, 340px);
+  position: relative;
+  width: var(--page-w);
+  height: min(84dvh, 520px);
+  transform-style: preserve-3d;
+  animation: opening-rise 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.opening-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 48px 24px 22px;
+  color: #3b2717;
+  font-family: "Cormorant Garamond", Garamond, Georgia, serif;
+  border-radius: 4px 14px 14px 4px;
+  background:
+    linear-gradient(90deg, rgba(90, 50, 20, 0.35), transparent 36px),
+    radial-gradient(ellipse at 60% 40%, #fbf0da, #ecd7b0);
+  /* the block of pages under this one */
+  box-shadow: 3px 1px 0 #d9c196, 6px 2px 0 #c7ad82, 9px 3px 0 #5a351d, 0 30px 50px -16px rgba(0, 0, 0, 0.85);
+}
+.opening-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 7px;
+  border-radius: 999px;
+  color: #f7e6c6;
+  background: #6a4024;
+}
+.opening-head { display: flex; gap: 14px; align-items: flex-start; }
+.opening-thumb {
+  width: 72px;
+  flex: none;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow: 0 8px 14px -6px rgba(0, 0, 0, 0.6);
+}
+.opening-title { font-size: 1.55rem; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+.opening-author { font-size: 1.1rem; font-style: italic; opacity: 0.8; }
+.opening-rating { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 1rem; }
+.opening-rule { display: flex; align-items: center; gap: 10px; margin: 18px 0 14px; color: #a9793c; }
+.opening-rule::before,
+.opening-rule::after { content: ""; flex: 1; height: 1px; background: rgba(140, 95, 45, 0.45); }
+.opening-text { flex: 1; min-height: 0; overflow-y: auto; font-size: 1.2rem; line-height: 1.45; }
+.opening-review { white-space: pre-line; }
+.opening-text blockquote { margin-top: 14px; font-style: italic; opacity: 0.85; }
+.opening-empty { font-style: italic; opacity: 0.7; }
+.opening-more {
+  align-self: flex-start;
+  margin-top: 14px;
+  padding: 6px 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #6b2f4a;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.opening-cover {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  transform: rotateY(-180deg);
+  animation: opening-swing 1200ms cubic-bezier(0.55, 0.05, 0.25, 1) 350ms both;
+}
+.opening-cover-front,
+.opening-cover-inside {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 4px 14px 14px 4px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.opening-cover-front { box-shadow: 0 30px 50px -16px rgba(0, 0, 0, 0.85); }
+.opening-cover-front img { width: 100%; height: 100%; object-fit: cover; }
+.opening-cover-inside {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotateY(180deg);
+  border-radius: 14px 4px 4px 14px;
+  border: 8px solid #5a351d;
+  background: radial-gradient(ellipse at 50% 45%, #e9d4ac, #c9ab7a);
+}
+.opening-plate { width: 62%; aspect-ratio: 2 / 3; overflow: hidden; box-shadow: 0 16px 24px -10px rgba(0, 0, 0, 0.7); }
+
+/* wide screens have room for both pages */
+@media (min-width: 760px) {
+  .opening-book { left: calc(var(--page-w) / 2); --page-w: 360px; height: min(82dvh, 540px); }
+  .opening-book { animation: opening-slide 1200ms cubic-bezier(0.55, 0.05, 0.25, 1) 350ms both; }
+}
+@keyframes opening-fade { from { opacity: 0; } }
+@keyframes opening-rise { from { opacity: 0; transform: translateY(60px) scale(0.6) rotateY(24deg); } }
+@keyframes opening-swing { from { transform: rotateY(0deg); } to { transform: rotateY(-180deg); } }
+@keyframes opening-slide { from { left: 0; } }
+html[data-motion="off"] .opening *,
+html[data-motion="gentle"] .opening * { animation: none !important; }
+/* keep the two faces of the cover from showing through each other */
+.opening-cover-front { transform: translateZ(1px); }
+.opening-cover-inside { transform: rotateY(180deg) translateZ(1px); }
+/* the page sits wholly under the cover, lettering included */
+.opening-page { isolation: isolate; transform: translateZ(-2px); }

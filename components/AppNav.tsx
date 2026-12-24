@@ -2,15 +2,15 @@
 
 import type { ReactNode } from "react";
 import type { AppTab } from "@/lib/useTab";
-import { BooksIcon, ChartIcon, CompassIcon, HomeIcon, JournalIcon, UserIcon } from "./Icons";
+import { BooksIcon, ChartIcon, CompassIcon, JournalIcon, UserIcon } from "./Icons";
 
 /**
  * The pages that exist today. The product has six destinations (My Library, Reading Tracker,
  * My Journal, Discover, Community, Collection Manager); Community and Collection Manager join
- * this list when they're built, so nothing in the navigation is a dead end.
+ * this list when they're built, so nothing in the navigation is a dead end. "home" (the
+ * Universe overview) is the wordmark's link, so the bar keeps to five.
  */
 export const NAV: { id: AppTab; label: string; icon: (p: { width: number; height: number }) => ReactNode }[] = [
-  { id: "home", label: "Home", icon: HomeIcon },
   { id: "shelf", label: "My Library", icon: BooksIcon },
   { id: "tracker", label: "Tracker", icon: ChartIcon },
   { id: "journal", label: "Journal", icon: JournalIcon },
@@ -18,7 +18,7 @@ export const NAV: { id: AppTab; label: string; icon: (p: { width: number; height
   { id: "profile", label: "Profile", icon: UserIcon },
 ];
 
-/** The top of every page: wordmark, the pages (on wider screens) and the page's actions. */
+/** The top of every page: wordmark, the five pages (on wider screens) and the page's actions. */
 export function TopBar({ tab, onTab, actions }: { tab: AppTab; onTab: (t: AppTab) => void; actions?: ReactNode }) {
   return (
     <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 md:px-8 md:pt-6">
@@ -46,14 +46,14 @@ export function TopBar({ tab, onTab, actions }: { tab: AppTab; onTab: (t: AppTab
   );
 }
 
-/** Phones: the pages as a bar along the bottom, in thumb reach. */
+/** Phones: the five pages as a bar along the bottom, in thumb reach. */
 export function BottomNav({ tab, onTab }: { tab: AppTab; onTab: (t: AppTab) => void }) {
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-paper/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_rgba(0,0,0,.35)] backdrop-blur md:hidden"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-6">
+      <ul className="mx-auto grid max-w-md grid-cols-5">
         {NAV.map((n) => {
           const on = tab === n.id;
           const Icon = n.icon;
