@@ -106,3 +106,14 @@ html[data-motion="gentle"] .room .window-weather::after { animation: none; }
 .room .room-window .window-frame::after { z-index: 1; }
 [data-season="christmas"] .room-window .season-wreath,
 .room .room-window:has(.window-mullions--wide) .season-wreath { width: clamp(84px, 13vw, 150px); }
+
+/* ── the bookcase in one even tone, side to side ── */
+.room .shelf-unit[data-structure="case"] {
+  background: var(--frame-tex-v), var(--frame);
+}
+.room .shelf-unit[data-structure="case"] .shelf-cell {
+  background:
+    radial-gradient(ellipse 85% 75% at 50% 55%, transparent 65%, rgba(0, 0, 0, 0.14)),
+    var(--frame-tex-v),
+    var(--back);
+}
