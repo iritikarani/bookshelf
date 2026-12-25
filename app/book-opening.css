@@ -111,3 +111,7 @@ html[data-motion="gentle"] .book-swing { display: none; }
 .book-paper article fieldset,
 .book-paper article .btn-ghost,
 .book-paper article section > div.rounded-xl { background-color: transparent; }
+/* only the things you tap are white (the theme's paper), each on its own */
+.book-paper article fieldset button:not([aria-checked="true"]):not([aria-pressed="true"]),
+.book-paper article fieldset select,
+.book-paper article .btn-ghost { background-color: rgb(var(--paper)); }
