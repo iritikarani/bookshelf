@@ -1,15 +1,26 @@
 /* A tapped book opens like a book: the usual details (components/BookDetail.tsx) inside a binding.
    Pages, ink, binding and front cover all take their colours from the room you're in. */
+.book-paper,
+.book-swing-cover {
+  --wall-layers: var(--tex-plaster), var(--tex-plaster-soft), var(--time-wash),
+    radial-gradient(ellipse 70% 55% at 0% 0%, rgba(255, 252, 240, 0.45), transparent 70%),
+    var(--room-pattern, linear-gradient(transparent, transparent));
+}
+.dark .book-paper,
+.dark .book-swing-cover {
+  --wall-layers: var(--tex-plaster), var(--time-wash), var(--room-pattern, linear-gradient(transparent, transparent));
+}
 .book-paper {
-  --binding: color-mix(in srgb, var(--room-wall) 68%, #000);
-  background-image: var(--room-pattern, linear-gradient(transparent, transparent));
+  --binding: color-mix(in srgb, var(--room-wall) 80%, #000);
+  background: var(--wall-layers), var(--room-wall);
   box-shadow: 0 0 0 5px var(--binding), 0 0 0 6px var(--lamp-metal, var(--binding)), 0 30px 60px -12px rgba(0, 0, 0, 0.6);
 }
-/* page shading: darker towards the edges and into the binding */
 .book-paper article > section:first-child {
-  background-color: transparent;
-  background-image: radial-gradient(130% 90% at 55% 35%, rgb(var(--paper)), transparent 90%),
-    linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent 26px);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.14), transparent 24px);
+}
+.dark .book-paper {
+  --binding: color-mix(in srgb, var(--room-wall) 10%, #0e100e);
+  background: var(--wall-layers), color-mix(in srgb, var(--room-wall) 14%, #181a18);
 }
 .book-paper h2,
 .book-paper .font-serif {
@@ -48,21 +59,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 16px;
   border-radius: 6px 14px 14px 6px;
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0 14px, rgba(255, 255, 255, 0.14) 18px, transparent 26px),
-    var(--room-pattern, linear-gradient(transparent, transparent)),
-    var(--room-wall);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 12px, rgba(255, 255, 255, 0.2) 15px, transparent 24px),
+    var(--wall-layers), var(--room-wall);
   transform-origin: left center;
-  animation: book-swing 1000ms cubic-bezier(0.55, 0.05, 0.3, 1) 250ms both;
+  backface-visibility: hidden;
+  animation: book-swing 2200ms cubic-bezier(0.6, 0, 0.35, 1) 400ms both;
 }
-.book-swing-art {
-  width: min(62%, 230px);
-  aspect-ratio: 2 / 3;
-  overflow: hidden;
-  border-radius: 3px;
-  box-shadow: 0 0 0 2px var(--lamp-metal, rgb(var(--accent))), 0 14px 30px rgba(0, 0, 0, 0.45);
+.dark .book-swing-cover {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 12px, rgba(255, 255, 255, 0.08) 15px, transparent 24px),
+    var(--wall-layers), color-mix(in srgb, var(--room-wall) 14%, #181a18);
+}
+.book-swing-design {
+  width: 100%;
+  height: 100%;
+  color: var(--lamp-metal, rgb(var(--accent)));
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }
 @media (min-width: 768px) {
   /* on a wide screen the cover lifts off the left page */
@@ -75,10 +88,11 @@
   from { opacity: 0; transform: translateY(40px) scale(0.92); }
   to { opacity: 1; transform: none; }
 }
+/* solid all the way round; it only disappears once it has turned edge-on and past */
 @keyframes book-swing {
-  0% { transform: rotateY(0); opacity: 1; }
-  75% { opacity: 1; }
-  100% { transform: rotateY(-112deg); opacity: 0; visibility: hidden; }
+  0% { transform: rotateY(0); visibility: visible; }
+  99% { visibility: visible; }
+  100% { transform: rotateY(-110deg); visibility: hidden; }
 }
 
 html[data-motion="off"] .book-swing,
@@ -88,15 +102,5 @@ html[data-motion="gentle"] .book-swing { display: none; }
 }
 
 .book-paper h2 { padding-right: 28px; }
-/* in dark mode the room's wall is dimmed, so the binding and cover are too */
-.dark .book-paper { --binding: color-mix(in srgb, var(--room-wall) 10%, #0e100e); }
-.dark .book-swing-cover {
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0 14px, rgba(255, 255, 255, 0.1) 18px, transparent 26px),
-    var(--room-pattern, linear-gradient(transparent, transparent)),
-    color-mix(in srgb, var(--room-wall) 14%, #181a18);
-}
-/* the pages carry a wash of the wall colour, light enough to read on */
-.book-paper { background-color: color-mix(in srgb, rgb(var(--paper)) 68%, var(--room-wall)); }
-.dark .book-paper { background-color: color-mix(in srgb, rgb(var(--paper)) 90%, var(--room-wall)); }
+/* the journal page is the same wall too */
 .book-paper article > section { background-color: transparent; }

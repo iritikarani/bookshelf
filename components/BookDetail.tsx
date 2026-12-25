@@ -71,9 +71,7 @@ export function BookDetail(props: BookDetailProps) {
       overlay={
         <div key={`cover-${book.id}`} className="book-swing" aria-hidden>
           <div className="book-swing-cover">
-            <div className="book-swing-art">
-              <BookCover book={book} size="L" />
-            </div>
+            <CoverDesign />
           </div>
         </div>
       }
@@ -273,5 +271,32 @@ function Bookplate({ owner, date, status }: { owner?: string | null; date: strin
         </div>
       </div>
     </div>
+  );
+}
+
+/** The tooled design on the front of the binding, in the room's metal colour. */
+function CoverDesign() {
+  const corner = "M14 46V24q0-10 10-10h22M20 40c0-12 8-20 20-20M24 24c8 0 12 4 12 12-8 0-12-4-12-12z";
+  return (
+    <svg className="book-swing-design" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid meet" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+      <rect x="6" y="6" width="188" height="288" rx="6" strokeWidth="2.4" />
+      <rect x="12" y="12" width="176" height="276" rx="4" />
+      <path d={corner} />
+      <path d={corner} transform="matrix(-1 0 0 1 200 0)" />
+      <path d={corner} transform="matrix(1 0 0 -1 0 300)" />
+      <path d={corner} transform="matrix(-1 0 0 -1 200 300)" />
+      {/* a medallion holding an open book */}
+      <circle cx="100" cy="150" r="46" />
+      <circle cx="100" cy="150" r="40" strokeDasharray="1 5" strokeWidth="2.4" />
+      <path d="M100 138c-8-7-18-8-27-5v30c9-3 19-2 27 5 8-7 18-8 27-5v-30c-9-3-19-2-27 5zM100 138v30M80 142q8-1 13 3M80 150q8-1 13 3M120 142q-8-1-13 3M120 150q-8-1-13 3" />
+      {/* vines above and below */}
+      {[1, -1].map((dir) => (
+        <g key={dir} transform={`translate(100 ${150 - dir * 74}) scale(1 ${dir})`}>
+          <path d="M0 24V-4M0 12C-14 12-22 4-34 6-40 7-42 14-36 15M0 12C14 12 22 4 34 6 40 7 42 14 36 15" />
+          <path d="M0 2c-8-2-10-8-9-12 6 1 9 5 9 12zM0 2c8-2 10-8 9-12-6 1-9 5-9 12z" />
+          <path d="M0 -26l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="currentColor" stroke="none" />
+        </g>
+      ))}
+    </svg>
   );
 }
