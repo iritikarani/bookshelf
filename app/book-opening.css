@@ -11,15 +11,12 @@
   --wall-layers: var(--tex-plaster), var(--time-wash), var(--room-pattern, linear-gradient(transparent, transparent));
 }
 .book-paper {
-  --binding: color-mix(in srgb, var(--room-wall) 80%, #000);
+  --binding: var(--room-wall);
   background: var(--wall-layers), var(--room-wall);
   box-shadow: 0 0 0 5px var(--binding), 0 0 0 6px var(--lamp-metal, var(--binding)), 0 30px 60px -12px rgba(0, 0, 0, 0.6);
 }
-.book-paper article > section:first-child {
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.14), transparent 24px);
-}
 .dark .book-paper {
-  --binding: color-mix(in srgb, var(--room-wall) 10%, #0e100e);
+  --binding: color-mix(in srgb, var(--room-wall) 14%, #181a18);
   background: var(--wall-layers), color-mix(in srgb, var(--room-wall) 14%, #181a18);
 }
 .book-paper h2,
@@ -104,3 +101,13 @@ html[data-motion="gentle"] .book-swing { display: none; }
 .book-paper h2 { padding-right: 28px; }
 /* the journal page is the same wall too */
 .book-paper article > section { background-color: transparent; }
+/* one sheet of wall from top to bottom: no spine shadow, ruled lines or divider between the pages */
+.book-paper article > section {
+  background-image: none !important;
+  box-shadow: none;
+  border-color: transparent;
+}
+/* the boxes on the page are outlines only, not lighter patches */
+.book-paper article fieldset,
+.book-paper article .btn-ghost,
+.book-paper article section > div.rounded-xl { background-color: transparent; }
