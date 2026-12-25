@@ -132,3 +132,11 @@ html[data-motion="gentle"] .room .window-weather::after { animation: none; }
 .room .h-14 > .room-window .window-rod::before,
 .room .h-14 > .room-window .window-rod::after { top: -2px; width: 8px; height: 8px; }
 .room .h-14 > .room-window .curtain::before { display: none; }
+
+/* the running hourglass, or a still one when motion is turned down */
+.hourglass { display: block; }
+.hourglass-still { display: none; }
+html[data-motion="off"] .hourglass,
+html[data-motion="gentle"] .hourglass { display: none; }
+html[data-motion="off"] .hourglass-still,
+html[data-motion="gentle"] .hourglass-still { display: block; }

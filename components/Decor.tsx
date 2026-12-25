@@ -61,6 +61,17 @@ export function DecorArt({ kind, className = "" }: { kind: DecorKind; className?
       </svg>
     );
   }
+  // The hourglass runs on its own; with motion turned down in settings, a still one is shown.
+  if (kind === "hourglass") {
+    return (
+      <>
+        {["hourglass", "hourglass-still"].map((file) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={file} src={`${BASE_PATH}/decor/${file}.svg`} alt="" draggable={false} className={`${file} h-full w-full object-contain object-bottom ${className}`} />
+        ))}
+      </>
+    );
+  }
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={`${BASE_PATH}/decor/${decorSpec(kind).kind}.svg`} alt="" draggable={false} className={`block h-full w-full object-contain object-bottom ${className}`} />;
 }
