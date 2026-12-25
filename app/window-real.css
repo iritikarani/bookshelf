@@ -91,3 +91,18 @@ html[data-motion="off"] .room .window-weather::before,
 html[data-motion="off"] .room .window-weather::after,
 html[data-motion="gentle"] .room .window-weather::before,
 html[data-motion="gentle"] .room .window-weather::after { animation: none; }
+
+/* ── a window wall: the window runs from one edge of the screen to the other ── */
+.room[data-style] { overflow-x: clip; }
+.room .room-stage > .mb-8 { margin-inline: calc(50% - 50vw); padding-inline: 0; }
+.room .room-stage > .mb-8 > .room-window { width: 100%; max-width: none; height: clamp(230px, 34vw, 400px); }
+.room .room-window .window-recess { left: 0; right: 0; }
+.room .room-window .window-rod { left: 6px; right: 6px; }
+.room .room-window .window-sill { left: 0; right: 0; }
+.room .room-window .curtain { width: clamp(64px, 17%, 230px); }
+.room .room-window .curtain-left { left: 0; }
+.room .room-window .curtain-right { right: 0; }
+/* the glass's edge shadow stays behind the curtains, and the wreath grows with the window */
+.room .room-window .window-frame::after { z-index: 1; }
+[data-season="christmas"] .room-window .season-wreath,
+.room .room-window:has(.window-mullions--wide) .season-wreath { width: clamp(84px, 13vw, 150px); }
