@@ -18,7 +18,6 @@ import { RoomScene } from "./RoomScene";
 import { AddBookDialog } from "./AddBookDialog";
 import { ArrangeSheet } from "./ArrangeSheet";
 import { BookDetail } from "./BookDetail";
-import { BookOpening } from "./BookOpening";
 import { DecorSheet } from "./DecorSheet";
 import { UsernameDialog } from "./UsernameDialog";
 import { EditShelves } from "./EditShelves";
@@ -62,8 +61,6 @@ function AppInner() {
   useRoomClock(profile?.room);
   const season = useSeason(profile?.room);
   const [openId, setOpenId] = useState<string | null>(null);
-  /** On the shelf a book first opens to its review; this is the one turned to its full pages. */
-  const [fullId, setFullId] = useState<string | null>(null);
   // Rename a collection (or delete it, to null) on every book that's in it. Books stay where they are.
   const retag = (from: string, to: string | null) => {
     for (const b of lib.books) {
@@ -364,22 +361,15 @@ function AppInner() {
         )}
       </main>
 
-      {openBook && tab === "shelf" && fullId !== openBook.id && (
-        <BookOpening key={openBook.id} book={openBook} onClose={() => setOpenId(null)} onReadMore={() => setFullId(openBook.id)} />
-      )}
-
       <BookDetail
-        book={tab === "shelf" && openBook && fullId !== openBook.id ? null : openBook}
+        book={openBook}
         shelves={isExample(openBook ?? { id: "" }) ? [EXAMPLE_SHELF] : labelledShelves}
         index={openIndex}
         shelfSize={openList.length}
         example={openBook ? isExample(openBook) : false}
         ownerName={profile?.username ?? profile?.display_name}
         onOpenBook={(b) => setOpenId(b.id)}
-        onClose={() => {
-          setOpenId(null);
-          setFullId(null);
-        }}
+        onClose={() => setOpenId(null)}
         onEdit={(b) => {
           setEditing(b);
           setAddOpen(true);

@@ -17,6 +17,8 @@ export function Sheet({
   variant = "modal",
   wide = false,
   hideTitle = false,
+  className = "",
+  overlay,
 }: {
   open: boolean;
   onClose: () => void;
@@ -25,6 +27,9 @@ export function Sheet({
   variant?: "panel" | "modal" | "book";
   wide?: boolean;
   hideTitle?: boolean;
+  className?: string;
+  /** Decoration drawn above the dialog; it must not take pointer events. */
+  overlay?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -114,7 +119,7 @@ export function Sheet({
         aria-modal="true"
         aria-label={title}
         style={lift}
-        className={`absolute inset-x-0 bottom-0 flex max-h-[92dvh] animate-sheet-up flex-col rounded-t-2xl bg-paper text-ink shadow-2xl ${desktop}`}
+        className={`absolute inset-x-0 bottom-0 flex max-h-[92dvh] animate-sheet-up flex-col rounded-t-2xl bg-paper text-ink shadow-2xl ${desktop} ${className}`}
       >
         <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-ink/15 md:hidden" aria-hidden />
         <div className={`flex shrink-0 items-center justify-between gap-4 px-5 pb-2 pt-3 ${hideTitle ? "absolute right-0 top-1 z-10" : ""}`}>
@@ -124,6 +129,7 @@ export function Sheet({
           </button>
         </div>
         <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${variant === "book" ? "" : "px-5 pb-6"}`}>{children}</div>
+        {overlay}
       </div>
     </div>
   );

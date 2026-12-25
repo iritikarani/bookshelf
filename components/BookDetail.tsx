@@ -60,7 +60,24 @@ export function BookDetail(props: BookDetailProps) {
   const hasJournal = Boolean(book.what_i_liked?.trim() || book.favourite_line?.trim() || book.quotes?.length);
 
   return (
-    <Sheet open onClose={onClose} title={book.title} variant="book" hideTitle>
+    <Sheet
+      open
+      onClose={onClose}
+      title={book.title}
+      variant="book"
+      hideTitle
+      className="book-paper"
+      // The front cover swings open over the pages, then gets out of the way.
+      overlay={
+        <div key={`cover-${book.id}`} className="book-swing" aria-hidden>
+          <div className="book-swing-cover">
+            <div className="book-swing-art">
+              <BookCover book={book} size="L" />
+            </div>
+          </div>
+        </div>
+      }
+    >
       <article className="grid md:min-h-[560px] md:grid-cols-2">
         {/* ── Left page: the book ── */}
         <section className="relative flex flex-col bg-paper px-6 pb-8 pt-8 md:px-9 md:shadow-[inset_-28px_0_30px_-26px_rgba(0,0,0,0.22)]">
