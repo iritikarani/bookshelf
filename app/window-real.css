@@ -117,3 +117,9 @@ html[data-motion="gentle"] .room .window-weather::after { animation: none; }
     var(--frame-tex-v),
     var(--back);
 }
+
+/* one wall from top to bottom: the side shading fades in below the header, with no edge */
+.room .room-stage::after {
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 360px);
+  mask-image: linear-gradient(180deg, transparent, #000 360px);
+}
