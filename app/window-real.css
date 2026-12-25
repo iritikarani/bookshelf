@@ -141,6 +141,6 @@ html[data-motion="gentle"] .hourglass { display: none; }
 html[data-motion="off"] .hourglass-still,
 html[data-motion="gentle"] .hourglass-still { display: block; }
 
-/* with motion turned down the clock keeps time without a sweeping second hand */
-html[data-motion="off"] .clock-seconds,
-html[data-motion="gentle"] .clock-seconds { display: none; }
+/* with motion turned down the clock keeps time without a blinking colon */
+html[data-motion="off"] .clock-colon,
+html[data-motion="gentle"] .clock-colon { opacity: 1; }
