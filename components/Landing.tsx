@@ -20,7 +20,7 @@ const FEATURES: { title: string; text: string; icon: (p: { width: number; height
   { title: "Build your bookshelf", text: "Spines, covers, leaning and stacked books, on shelves you name, in as many rooms as you like.", icon: BooksIcon },
   { title: "Track your reading", text: "What you’re reading, what’s next and what you’ve finished, with pages, progress and your year in books.", icon: ProgressIcon },
   { title: "Save your thoughts", text: "A journal for every book: what stayed with you, the line you underlined, and how you rated it.", icon: JournalIcon },
-  { title: "Make your reading space yours", text: "Wallpaper, a reading lamp, the view from the window, the seasons and soft rain. A room that feels like home.", icon: BrushIcon },
+  { title: "Make your reading space yours", text: "Wallpaper, the view from the window, the seasons and soft rain. A room that feels like home.", icon: BrushIcon },
 ];
 
 /** The front door for visitors: what this is, a real shelf to look at, and one clear way in. */

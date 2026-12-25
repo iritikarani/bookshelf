@@ -8,8 +8,6 @@ import {
   FAIRY_LIGHTS,
   FINISHES,
   FLOORS,
-  LAMP_LEVELS,
-  LAMP_TONES,
   LOOK_KEYS,
   PATTERNS,
   RUGS,
@@ -28,7 +26,7 @@ import {
 import { AESTHETICS, aestheticOf, type Aesthetic } from "@/lib/themes";
 import type { DecorKind } from "@/lib/types";
 import { DECOR, DecorArt } from "./Decor";
-import { FairyLights, RoomWindow, useLamp } from "./RoomScene";
+import { FairyLights, RoomWindow } from "./RoomScene";
 import { useSeason } from "@/lib/useClock";
 import { SEASONS, nextFestival } from "@/lib/seasons";
 import { SOUNDS, soundFor, useRoomSound, type SoundKind } from "@/lib/sound";
@@ -37,7 +35,7 @@ import { Sheet } from "./Sheet";
 const SPINES = ["#f2c4c0", "#c8cbf0", "#f3e3a2", "#bfe3cf", "#bfd8ee", "#ecc5dc", "#e6dccb"];
 
 /** A tiny version of the room: wall, shelf structure, a few spines and a plant (and the floor, when asked). */
-export function StylePreview({ a, room, withFloor = false, tall = false, lampOn = false, season }: { a: Aesthetic; room?: RoomSettings | null; withFloor?: boolean; tall?: boolean; lampOn?: boolean; season?: string | null }) {
+export function StylePreview({ a, room, withFloor = false, tall = false, season }: { a: Aesthetic; room?: RoomSettings | null; withFloor?: boolean; tall?: boolean; season?: string | null }) {
   const structure = structureOf(a, room);
   const row = (offset: number) => (
     <div className="shelf-cell flex h-[30px] items-end gap-[2px] !px-2" aria-hidden>
@@ -62,7 +60,6 @@ export function StylePreview({ a, room, withFloor = false, tall = false, lampOn 
         </div>
       )}
       {tall && <FairyLights className="!top-0" />}
-      {tall && lampOn && <div aria-hidden className="mini-lamp" />}
       <div className={`shelf-unit relative z-[1] w-full max-w-[150px] ${structure === "case" ? "" : "mb-2"}`} data-structure={structure} style={structure === "case" ? { padding: "0 6px" } : { paddingTop: 12 }}>
         <div className="unit-cap" />
         {structure === "case" && <div className="case-top" style={{ height: 7, margin: "0 -6px" }} />}
@@ -115,7 +112,6 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
   };
 
   const pick = (patch: Partial<RoomSettings>) => setRoom(patch);
-  const [lampOn, toggleLamp] = useLamp();
   const season = useSeason(room);
   const sound = useRoomSound();
   const coming = nextFestival(new Date());
@@ -124,7 +120,7 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
     <Sheet open={open} onClose={onClose} title="Decorate your room" wide>
       {/* live preview + tabs stay in view while you scroll the options */}
       <div className="sticky -top-1 z-10 -mx-5 bg-paper px-5 pb-3 pt-1">
-        <StylePreview a={current} room={room} withFloor tall lampOn={lampOn} season={season} />
+        <StylePreview a={current} room={room} withFloor tall season={season} />
         <div className="mt-3 grid grid-cols-4 gap-1 rounded-full bg-ink/5 p-1" role="tablist" aria-label="Editor sections">
           {TABS.map((t) => (
             <button
@@ -341,36 +337,6 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
 
           <PillRow label="Outside the window" options={WEATHERS} value={room?.weather ?? "clear"} onPick={(id) => pick({ weather: id === "clear" ? undefined : id })} />
 
-          <fieldset>
-            <legend className="label">Reading lamp</legend>
-            <div className="flex gap-2" role="radiogroup" aria-label="Reading lamp">
-              {[true, false].map((on) => (
-                <button
-                  key={String(on)}
-                  type="button"
-                  role="radio"
-                  aria-checked={lampOn === on}
-                  onClick={() => lampOn !== on && toggleLamp()}
-                  className={`rounded-xl border px-4 py-2 text-sm ${lampOn === on ? "border-accent bg-accent/10" : "border-line text-ink-soft"}`}
-                >
-                  {on ? "💡 On" : "Off"}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
-          <PillRow
-            label="Lamp colour"
-            options={LAMP_TONES.map((t) => ({ id: t.id, name: t.name, swatch: t.color }))}
-            value={room?.lampTone ?? "warm"}
-            onPick={(id) => pick({ lampTone: id === "warm" ? undefined : id })}
-          />
-          <PillRow
-            label="Lamp brightness"
-            options={LAMP_LEVELS.map((l) => ({ id: String(l.id), name: l.name }))}
-            value={String(room?.lampLevel ?? 2)}
-            onPick={(id) => pick({ lampLevel: id === "2" ? undefined : (Number(id) as 1 | 3) })}
-          />
           <fieldset>
             <legend className="label">Seasonal touches</legend>
             <div className="flex gap-2" role="radiogroup" aria-label="Seasonal touches">

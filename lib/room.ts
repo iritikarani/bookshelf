@@ -152,7 +152,7 @@ export const TIMES: { id: TimeChoice; name: string; icon: string; blurb: string 
   { id: "morning", name: "Morning", icon: "🌅", blurb: "Soft golden light" },
   { id: "day", name: "Daytime", icon: "☀️", blurb: "Bright and clear" },
   { id: "sunset", name: "Sunset", icon: "🌇", blurb: "Orange and pink sky" },
-  { id: "night", name: "Night", icon: "🌙", blurb: "Moonlight and lamplight" },
+  { id: "night", name: "Night", icon: "🌙", blurb: "Moonlight and dark sky" },
 ];
 
 export const WEATHERS: { id: string; name: string; icon: string }[] = [
