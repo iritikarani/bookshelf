@@ -1,21 +1,15 @@
-/* A tapped book opens like a book: the usual details (components/BookDetail.tsx) on parchment
-   pages inside a leather binding, with the front cover swinging open. */
+/* A tapped book opens like a book: the usual details (components/BookDetail.tsx) inside a binding.
+   Pages, ink, binding and front cover all take their colours from the room you're in. */
 .book-paper {
-  --paper: 248 236 209;
-  --wall: 232 212 174;
-  --ink: 59 39 23;
-  --ink-soft: 105 77 52;
-  --line: 205 178 134;
-  --accent: 122 63 34;
-  --accent-ink: 255 246 228;
-  --danger: 150 42 30;
-  color-scheme: light;
-  box-shadow: 0 0 0 5px #5d351c, 0 0 0 6px #8a5a33, 0 30px 60px -12px rgba(0, 0, 0, 0.7);
+  --binding: color-mix(in srgb, var(--room-wall) 68%, #000);
+  background-image: var(--room-pattern, linear-gradient(transparent, transparent));
+  box-shadow: 0 0 0 5px var(--binding), 0 0 0 6px var(--lamp-metal, var(--binding)), 0 30px 60px -12px rgba(0, 0, 0, 0.6);
 }
 /* page shading: darker towards the edges and into the binding */
 .book-paper article > section:first-child {
-  background-image: radial-gradient(130% 90% at 55% 35%, rgba(255, 250, 232, 0.75), transparent 60%),
-    linear-gradient(90deg, rgba(110, 70, 30, 0.22), transparent 26px);
+  background-color: transparent;
+  background-image: radial-gradient(130% 90% at 55% 35%, rgb(var(--paper)), transparent 90%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent 26px);
 }
 .book-paper h2,
 .book-paper .font-serif {
@@ -56,7 +50,10 @@
   justify-content: center;
   padding: 24px;
   border-radius: 6px 14px 14px 6px;
-  background: linear-gradient(90deg, #3a1f0f 0 14px, #6b3f22 18px, #5d351c);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0 14px, rgba(255, 255, 255, 0.14) 18px, transparent 26px),
+    var(--room-pattern, linear-gradient(transparent, transparent)),
+    var(--room-wall);
   transform-origin: left center;
   animation: book-swing 1000ms cubic-bezier(0.55, 0.05, 0.3, 1) 250ms both;
 }
@@ -65,7 +62,7 @@
   aspect-ratio: 2 / 3;
   overflow: hidden;
   border-radius: 3px;
-  box-shadow: 0 0 0 2px rgba(214, 180, 112, 0.8), 0 14px 30px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 2px var(--lamp-metal, rgb(var(--accent))), 0 14px 30px rgba(0, 0, 0, 0.45);
 }
 @media (min-width: 768px) {
   /* on a wide screen the cover lifts off the left page */
@@ -91,3 +88,15 @@ html[data-motion="gentle"] .book-swing { display: none; }
 }
 
 .book-paper h2 { padding-right: 28px; }
+/* in dark mode the room's wall is dimmed, so the binding and cover are too */
+.dark .book-paper { --binding: color-mix(in srgb, var(--room-wall) 10%, #0e100e); }
+.dark .book-swing-cover {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0 14px, rgba(255, 255, 255, 0.1) 18px, transparent 26px),
+    var(--room-pattern, linear-gradient(transparent, transparent)),
+    color-mix(in srgb, var(--room-wall) 14%, #181a18);
+}
+/* the pages carry a wash of the wall colour, light enough to read on */
+.book-paper { background-color: color-mix(in srgb, rgb(var(--paper)) 68%, var(--room-wall)); }
+.dark .book-paper { background-color: color-mix(in srgb, rgb(var(--paper)) 90%, var(--room-wall)); }
+.book-paper article > section { background-color: transparent; }
