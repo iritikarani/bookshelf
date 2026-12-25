@@ -450,7 +450,11 @@ function ShelfRow({
           <div className="shelf-end w-2 shrink-0" aria-hidden />
         </div>
       </section>
-      {board && <div className="plank" aria-hidden />}
+      {board && (
+        <div className="plank" aria-hidden>
+          <span className="plank-edge" />
+        </div>
+      )}
     </>
   );
 }

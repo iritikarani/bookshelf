@@ -1,0 +1,106 @@
+/* Lifelike materials and windows: a deep view outside, glass, folded curtains, moving weather,
+   and grain in the woodwork. Overlays are see-through, so chosen colours still show. */
+.room[data-style] {
+  --tex-grain-h: url("./textures/wood-h.png");
+  --tex-grain-v: url("./textures/wood-v.png");
+}
+
+/* ── the window ── */
+.room .room-stage > .mb-8 > .room-window { height: 210px; max-width: 360px; }
+@media (min-width: 1024px) { .room .room-stage > .mb-8 > .room-window { height: 260px; max-width: 480px; } }
+.room .window-frame {
+  border-width: 11px;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.45),
+    inset 0 7px 12px rgba(0, 0, 0, 0.45),
+    0 0 0 2px rgba(255, 255, 255, 0.25),
+    0 0 0 3px rgba(0, 0, 0, 0.3),
+    0 18px 26px -10px rgba(0, 0, 0, 0.55);
+}
+.room .window-view-day,
+.room .window-view-night { display: none; }
+.room .window-sky { background: url("./textures/view-day.jpg") center bottom / cover; }
+.dark .room .window-sky,
+.room.dark .window-sky { background-image: url("./textures/view-night.jpg"); }
+.room[data-time="morning"] .window-sky { background-image: url("./textures/view-morning.jpg"); }
+.room[data-time="day"] .window-sky { background-image: url("./textures/view-day.jpg"); }
+.room[data-time="sunset"] .window-sky { background-image: url("./textures/view-sunset.jpg"); }
+.room[data-time="night"] .window-sky { background-image: url("./textures/view-night.jpg"); }
+.room[data-weather="cloudy"] .window-sky,
+.room[data-weather="rain"] .window-sky { background-image: url("./textures/view-grey.jpg"); }
+.room[data-weather="snow"] .window-sky { background-image: url("./textures/view-snow.jpg"); }
+.room[data-time="night"][data-weather] .window-sky { background-image: url("./textures/view-night.jpg"); }
+.room[data-time="sunset"][data-weather] .window-sky { filter: sepia(0.35) brightness(0.72); }
+/* the old painted tints would wash the view out */
+.room .window-tint { display: none; }
+
+/* reflections across the panes */
+.room .window-glass {
+  background:
+    linear-gradient(115deg, transparent 18%, rgba(255, 255, 255, 0.16) 26%, transparent 34%, transparent 58%, rgba(255, 255, 255, 0.09) 64%, transparent 74%),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(10, 15, 30, 0.28));
+}
+
+/* ── weather ── */
+.room[data-weather="rain"] .window-weather,
+.room[data-weather="snow"] .window-weather { display: block; position: absolute; inset: 0; opacity: 1; background: none; animation: none; }
+.room[data-weather="rain"] .window-weather::before,
+.room[data-weather="rain"] .window-weather::after,
+.room[data-weather="snow"] .window-weather::before,
+.room[data-weather="snow"] .window-weather::after { content: ""; position: absolute; inset: 0; }
+.room[data-weather="rain"] .window-weather::before {
+  background: url("./textures/rain.png") 0 0 / 200px 200px;
+  opacity: 0.55;
+  animation: rain-far 0.7s linear infinite;
+}
+.room[data-weather="rain"] .window-weather::after {
+  background: url("./textures/rain.png") 70px 40px / 320px 320px;
+  animation: rain-near 0.55s linear infinite;
+}
+.room[data-weather="rain"] .window-glass { background: url("./textures/drops.png") center / 300px 220px; }
+.room[data-weather="snow"] .window-weather::before {
+  background: url("./textures/snow-far.png") 0 0 / 220px 220px;
+  animation: snow-far 9s linear infinite;
+}
+.room[data-weather="snow"] .window-weather::after {
+  background: url("./textures/snow-near.png") 0 0 / 300px 300px;
+  animation: snow-near 5.5s linear infinite;
+}
+@keyframes rain-far { to { background-position: -28px 200px; } }
+@keyframes rain-near { from { background-position: 70px 40px; } to { background-position: 25px 360px; } }
+@keyframes snow-far { to { background-position: 40px 220px; } }
+@keyframes snow-near { to { background-position: -50px 300px; } }
+
+/* ── curtains: heavy folds in the room's colour, tied back ── */
+.room .curtain {
+  top: -2px;
+  bottom: -26px;
+  width: 24%;
+  border-radius: 0;
+  background: url("./textures/folds.png") center / 100% 100%, var(--curtain);
+  filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.35));
+}
+.room .curtain-left { left: -10%; clip-path: polygon(0 0, 100% 0, 92% 30%, 58% 58%, 52% 62%, 70% 80%, 82% 100%, 0 100%); }
+.room .curtain-right { right: -10%; clip-path: polygon(0 0, 100% 0, 100% 100%, 18% 100%, 30% 80%, 48% 62%, 42% 58%, 8% 30%); }
+.room[data-style="industrial"] .curtain { display: none; }
+.room[data-style="industrial"][data-curtains="on"] .curtain { display: block; }
+.room[data-time="night"] .curtain { filter: brightness(0.55); }
+
+/* ── a hanging lamp ── */
+.room-pendant { position: absolute; top: 0; right: 9%; z-index: 2; width: 46px; pointer-events: none; }
+.room-pendant::before { content: ""; display: block; width: 2px; height: 34px; margin: auto; background: #2a211b; }
+.room-pendant::after {
+  content: "";
+  display: block;
+  height: 25px;
+  border-radius: 25px 25px 4px 4px;
+  background: radial-gradient(ellipse at 50% 100%, #fff6dc 0 30%, var(--curtain) 75%, rgba(40, 25, 15, 0.9));
+  box-shadow: inset 0 -3px 0 rgba(255, 244, 210, 0.9);
+}
+.room-stage[data-lamp="on"] .room-pendant::after { box-shadow: inset 0 -3px 0 #fff4d2, 0 12px 30px 10px rgba(255, 205, 130, 0.45); }
+@media (max-width: 639px) { .room-pendant { display: none; } }
+
+html[data-motion="off"] .room .window-weather::before,
+html[data-motion="off"] .room .window-weather::after,
+html[data-motion="gentle"] .room .window-weather::before,
+html[data-motion="gentle"] .room .window-weather::after { animation: none; }

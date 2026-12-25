@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./room.css";
 import "./living.css";
+import "./room-3d.css";
+import "./book-opening.css";
+import "./window-real.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";

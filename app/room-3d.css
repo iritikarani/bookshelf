@@ -1,0 +1,316 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Depth: the physical side of the room. Loaded after room.css and built on
+   the same tokens (--frame, --board, --curtain, --floor, --rug ...), so every
+   room style and editor choice carries through. Delete the import in
+   layout.tsx to go back to the flatter look.
+
+   One light for everything: from the window, above and to the left.
+   Nothing here animates on its own.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --ao: rgba(35, 20, 10, 0.42);
+  --hi: rgba(255, 250, 238, 0.45);
+  --page: #f4ecd9;
+  --page-line: #d8ccb0;
+}
+
+/* ───── shelves: thick boards with a rounded nose ───── */
+.plank {
+  height: calc(20px * var(--k, 1));
+  border-radius: 2px;
+  background:
+    var(--board-tex),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.14), transparent 45%, rgba(0, 0, 0, 0.16)),
+    linear-gradient(180deg,
+      var(--board-light) 0 2px,
+      color-mix(in srgb, var(--board-light) 70%, var(--board)) 4px,
+      var(--board) 45%,
+      color-mix(in srgb, var(--board) 82%, black) 80%,
+      var(--board-dark));
+  box-shadow: 0 10px 12px -7px var(--ao);
+}
+/* the lip where the top face turns into the front */
+.plank-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--hi);
+}
+.shelf-unit[data-structure="case"] .plank {
+  height: calc(18px * var(--k, 1));
+  box-shadow: 0 6px 8px -5px var(--ao);
+}
+.shelf-unit:not([data-structure="case"]) .plank {
+  height: 20px;
+  box-shadow: 0 3px 2px -1px rgba(35, 20, 10, 0.28), 0 22px 22px -14px var(--ao);
+}
+/* wall-mounted boards get a top surface for the books to stand on */
+.shelf-unit:not([data-structure="case"]) .cell-surface {
+  display: block;
+  position: absolute;
+  z-index: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 11px;
+  pointer-events: none;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
+  background: var(--board-tex), linear-gradient(180deg, color-mix(in srgb, var(--board) 80%, black), var(--board-light));
+}
+.shelf-unit:not([data-structure="case"]) .shelf-row { padding-bottom: 5px; }
+
+/* the bookcase: deeper compartments, a moulded top and a solid plinth */
+.shelf-unit[data-structure="case"] .shelf-cell {
+  --surf: calc(17px * var(--k, 1));
+  --side: calc(20px * var(--k, 1));
+  --ceil: calc(20px * var(--k, 1));
+  background:
+    linear-gradient(180deg, rgba(25, 12, 4, 0.3), transparent 34%),
+    linear-gradient(90deg, rgba(25, 12, 4, 0.2), transparent 22% 82%, rgba(255, 248, 232, 0.08)),
+    radial-gradient(ellipse 85% 75% at 42% 62%, transparent 50%, rgba(25, 12, 4, 0.22)),
+    var(--frame-tex-v),
+    var(--back);
+}
+.shelf-unit[data-structure="case"] .shelf-row { padding-bottom: calc(8px * var(--k, 1)); }
+.case-top {
+  height: 24px;
+  background:
+    var(--frame-tex-h),
+    linear-gradient(180deg,
+      var(--frame-light) 0 5px,
+      var(--frame-dark) 5px 6px,
+      var(--frame-light) 7px,
+      var(--frame) 14px,
+      var(--frame-dark) 15px,
+      var(--frame) 17px,
+      color-mix(in srgb, var(--frame) 85%, black));
+  box-shadow: 0 7px 9px -4px var(--ao);
+}
+.case-base {
+  height: 30px;
+  border-radius: 0 0 3px 3px;
+  background:
+    var(--frame-tex-h),
+    linear-gradient(180deg, var(--frame-light) 0 2px, var(--frame) 8px, color-mix(in srgb, var(--frame) 80%, black) calc(100% - 4px), var(--frame-dark));
+  box-shadow: 0 9px 10px -5px var(--ao);
+}
+
+/* ───── the window: set into the wall ───── */
+/* the reveal: sloped faces of the wall's thickness around the frame */
+.window-recess {
+  position: absolute;
+  inset: -9px -9px 8px;
+  border-style: solid;
+  border-width: 9px;
+  border-color: rgba(50, 30, 15, 0.3) rgba(255, 250, 238, 0.5) rgba(255, 250, 238, 0.7) rgba(50, 30, 15, 0.18);
+  box-shadow: 0 0 0 1px rgba(60, 40, 20, 0.1), 0 -1px 0 1px rgba(255, 255, 255, 0.4);
+}
+.window-frame {
+  border-width: 10px;
+  border-color:
+    color-mix(in srgb, var(--window-frame) 93%, black)
+    color-mix(in srgb, var(--window-frame) 86%, black)
+    var(--window-frame)
+    color-mix(in srgb, var(--window-frame) 96%, black);
+  box-shadow: 0 0 0 1px rgba(60, 40, 20, 0.22), 0 14px 24px -14px var(--ao);
+}
+.window-frame::after {
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.3),
+    inset 0 12px 12px -7px rgba(0, 0, 0, 0.45),
+    inset 9px 0 11px -7px rgba(0, 0, 0, 0.32);
+}
+.window-mullions { filter: drop-shadow(-1px -1px 0 rgba(255, 255, 255, 0.45)) drop-shadow(2px 3px 1.5px rgba(0, 0, 0, 0.35)); }
+/* the sill: a top face, then a thick front edge */
+.window-sill {
+  left: -8%;
+  right: -8%;
+  bottom: -2px;
+  height: 17px;
+  background:
+    var(--tex-paint),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--window-frame) 85%, white) 0 7px,
+      color-mix(in srgb, var(--window-frame) 80%, white) 7px 8px,
+      var(--window-frame) 8px,
+      color-mix(in srgb, var(--window-frame) 74%, black));
+  box-shadow: 0 11px 12px -5px var(--ao);
+}
+
+/* ───── curtains: deep pleats, rings on the rod, a weighted hem ───── */
+.window-rod { height: 8px; top: -14px; box-shadow: 0 6px 5px -1px rgba(35, 20, 10, 0.3); }
+.window-rod::before,
+.window-rod::after { top: -3px; width: 14px; height: 14px; box-shadow: 1px 3px 3px rgba(0, 0, 0, 0.3); }
+.curtain {
+  --folds:
+    repeating-linear-gradient(90deg,
+      rgba(40, 20, 10, 0.3) 0,
+      rgba(40, 20, 10, 0.04) 5px,
+      rgba(255, 255, 255, 0.42) 9px,
+      rgba(255, 255, 255, 0.08) 13px,
+      rgba(40, 20, 10, 0.14) 17px,
+      rgba(40, 20, 10, 0.3) 20px);
+  background:
+    var(--tex-cloth),
+    linear-gradient(180deg, rgba(40, 20, 10, 0.26), transparent 9%, transparent 93%, rgba(40, 20, 10, 0.16) 94%, transparent 96%),
+    var(--folds),
+    var(--curtain);
+  box-shadow: none;
+  filter: drop-shadow(4px 6px 5px rgba(35, 20, 10, 0.24));
+  clip-path: polygon(0 0, 100% 0, 97% 46%, 100% 96%, 88% 100%, 76% 97%, 62% 100%, 50% 97%, 36% 100%, 24% 97%, 12% 100%, 0 97%, 3% 46%);
+}
+/* gathered at the top, one ring to each pleat */
+.curtain::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 9px;
+  background: radial-gradient(circle at 50% 40%, transparent 2px, var(--lamp-metal) 2.6px 4px, transparent 4.6px) 0 0 / 20px 9px repeat-x;
+}
+[data-style="cottage"] .curtain {
+  background:
+    radial-gradient(circle at 6px 6px, rgba(214, 120, 135, 0.5) 2px, transparent 2.6px) 0 0 / 16px 16px,
+    var(--folds),
+    var(--curtain);
+}
+.dark .curtain,
+[data-time="night"] .curtain { filter: brightness(0.5); }
+
+/* ───── wall: daylight pooling around the window ───── */
+.room-stage::before {
+  content: "";
+  position: absolute;
+  inset: -60px 0 auto;
+  height: 520px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(var(--sun) / 0.55), rgb(var(--sun) / 0.18) 55%, transparent);
+}
+.dark .room-stage::before,
+[data-time="night"] .room-stage::before { opacity: 0.07; }
+
+/* ───── floor: bevelled, varnished boards; shade where it meets the wall ───── */
+.room-floor { box-shadow: 0 -16px 22px -12px rgba(40, 25, 12, 0.2); }
+.skirting {
+  height: 22px;
+  background:
+    var(--tex-paint),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0 2px, rgba(0, 0, 0, 0.02) 4px, rgba(0, 0, 0, 0.14) 7px, rgba(255, 255, 255, 0.4) 8px, transparent 10px calc(100% - 6px), rgba(0, 0, 0, 0.18)),
+    var(--skirting);
+  box-shadow: 0 6px 8px rgba(35, 20, 10, 0.3);
+}
+.floor-plane {
+  top: 22px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 236px, rgba(30, 15, 5, 0.42) 236px 238px, rgba(255, 240, 215, 0.25) 238px 240px) 0 0 / 150px 480px,
+    repeating-linear-gradient(180deg, transparent 0 236px, rgba(30, 15, 5, 0.42) 236px 238px, rgba(255, 240, 215, 0.25) 238px 240px) 75px 120px / 150px 480px,
+    repeating-linear-gradient(90deg, rgba(255, 240, 215, 0.24) 0 1px, transparent 1px 72px, rgba(30, 15, 5, 0.45) 72px 75px),
+    repeating-linear-gradient(90deg, rgba(255, 240, 215, 0.1) 0 75px, rgba(50, 25, 5, 0.12) 75px 150px, transparent 150px 225px, rgba(50, 25, 5, 0.05) 225px 300px, rgba(255, 240, 215, 0.04) 300px 375px),
+    var(--tex-grain-v),
+    linear-gradient(180deg, color-mix(in srgb, var(--floor) 72%, black), var(--floor) 190px, color-mix(in srgb, var(--floor) 88%, white) 420px, var(--floor) 700px);
+}
+
+/* ───── rug: pile, a stitched border, and real thickness ───── */
+.room-rug {
+  width: 27%;
+  height: 210px;
+  border-radius: 7px;
+  outline: 2px dashed color-mix(in srgb, var(--rug-2) 80%, black);
+  outline-offset: -13px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    inset 0 0 18px rgba(0, 0, 0, 0.18),
+    0 3px 0 color-mix(in srgb, var(--rug) 75%, black),
+    0 7px 0 color-mix(in srgb, var(--rug) 55%, black),
+    0 16px 18px rgba(25, 12, 4, 0.45);
+}
+.room-rug::before { background: repeating-linear-gradient(94deg, var(--rug-2) 0 2px, transparent 2px 6px); }
+.room-rug::after { background: repeating-linear-gradient(86deg, var(--rug-2) 0 2px, transparent 2px 6px); }
+
+/* ═════════════ finish: quieter materials, directed light ═════════════ */
+
+/* finer, quieter grain than before: paint and plaster should be felt, not seen as speckle */
+:root {
+  --tex-paint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.12 0 0 0 -0.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --tex-plaster: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.09 0 0 0 -0.035'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+
+/* the wall falls away into shade on both sides of the window's light */
+.room-stage::after {
+  content: "";
+  position: absolute;
+  inset: -80px calc(50% - 50vw) 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(60, 35, 18, 0.2), transparent 24% 72%, rgba(60, 35, 18, 0.24));
+}
+
+/* warm light tucked under each shelf of the bookcase, on with the reading lamp */
+.shelf-unit[data-structure="case"] .shelf-cell { --glow: 0; }
+.room-stage[data-lamp="on"] .shelf-unit[data-structure="case"] .shelf-cell { --glow: 1; }
+.shelf-unit[data-structure="case"] .shelf-cell::before {
+  content: "";
+  position: absolute;
+  left: var(--side);
+  right: var(--side);
+  top: var(--ceil);
+  height: 72%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--glow);
+  transition: opacity 400ms ease;
+  background:
+    linear-gradient(rgb(var(--lamp-hi)), rgb(var(--lamp-hi))) top / 100% 2px no-repeat,
+    radial-gradient(ellipse 62% 100% at 50% 0, rgb(var(--lamp-lo) / calc(0.55 * var(--lamp-level))), rgb(var(--lamp-lo) / calc(0.14 * var(--lamp-level))) 55%, transparent 100%);
+}
+
+/* deeper compartments */
+.shelf-unit[data-structure="case"] .shelf-cell {
+  --side: calc(26px * var(--k, 1));
+  --ceil: calc(24px * var(--k, 1));
+  --surf: calc(20px * var(--k, 1));
+}
+.shelf-unit[data-structure="case"] {
+  box-shadow:
+    inset 2px 0 0 var(--hi),
+    inset -3px 0 0 rgba(0, 0, 0, 0.3),
+    4px 0 3px rgba(35, 20, 10, 0.18),
+    22px 28px 38px -16px rgba(35, 20, 10, 0.55),
+    -10px 24px 30px -22px rgba(35, 20, 10, 0.4);
+}
+
+/* boards with a calm, polished surface: the grain is veiled by the floor's own colour */
+.floor-plane {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 357px, rgba(30, 15, 5, 0.3) 357px 359px) 0 0 / 208px 720px,
+    repeating-linear-gradient(180deg, transparent 0 357px, rgba(30, 15, 5, 0.3) 357px 359px) 104px 250px / 208px 720px,
+    repeating-linear-gradient(90deg, rgba(255, 240, 215, 0.3) 0 1px, transparent 1px 102px, rgba(30, 15, 5, 0.34) 102px 104px),
+    repeating-linear-gradient(90deg, rgba(255, 240, 215, 0.07) 0 104px, rgba(50, 25, 5, 0.07) 104px 208px, transparent 208px 312px),
+    linear-gradient(color-mix(in srgb, var(--floor) 68%, transparent), color-mix(in srgb, var(--floor) 68%, transparent)),
+    var(--tex-grain-v),
+    linear-gradient(180deg, color-mix(in srgb, var(--floor) 66%, black), var(--floor) 230px, color-mix(in srgb, var(--floor) 84%, white) 440px, var(--floor) 760px);
+}
+/* the furniture's weight on the floor */
+.floor-plane::before {
+  width: 64%;
+  height: 120px;
+  background: radial-gradient(ellipse 52% 70% at 50% 0, rgba(20, 8, 0, 0.6), rgba(20, 8, 0, 0.2) 55%, transparent 75%);
+}
+
+/* the window gets a moulded casing that stands proud of the wall */
+.window-recess {
+  inset: -11px -11px 7px;
+  border-width: 11px;
+  background: var(--window-frame);
+  border-color:
+    color-mix(in srgb, var(--window-frame) 96%, white)
+    color-mix(in srgb, var(--window-frame) 80%, black)
+    color-mix(in srgb, var(--window-frame) 76%, black)
+    color-mix(in srgb, var(--window-frame) 92%, black);
+  box-shadow: 0 0 0 1px rgba(60, 40, 20, 0.2), 8px 12px 18px -6px rgba(35, 20, 10, 0.35);
+}

@@ -1,0 +1,93 @@
+/* A tapped book opens like a book: the usual details (components/BookDetail.tsx) on parchment
+   pages inside a leather binding, with the front cover swinging open. */
+.book-paper {
+  --paper: 248 236 209;
+  --wall: 232 212 174;
+  --ink: 59 39 23;
+  --ink-soft: 105 77 52;
+  --line: 205 178 134;
+  --accent: 122 63 34;
+  --accent-ink: 255 246 228;
+  --danger: 150 42 30;
+  color-scheme: light;
+  box-shadow: 0 0 0 5px #5d351c, 0 0 0 6px #8a5a33, 0 30px 60px -12px rgba(0, 0, 0, 0.7);
+}
+/* page shading: darker towards the edges and into the binding */
+.book-paper article > section:first-child {
+  background-image: radial-gradient(130% 90% at 55% 35%, rgba(255, 250, 232, 0.75), transparent 60%),
+    linear-gradient(90deg, rgba(110, 70, 30, 0.22), transparent 26px);
+}
+.book-paper h2,
+.book-paper .font-serif {
+  font-family: "Cormorant Garamond", Garamond, Georgia, serif;
+  font-weight: 700;
+}
+.book-paper > .overflow-y-auto {
+  border-radius: inherit;
+}
+
+@media (max-width: 767px) {
+  /* a whole book held in the hand rather than a sheet from the bottom edge */
+  .book-paper {
+    left: 14px;
+    right: 14px;
+    bottom: 3dvh;
+    height: 92dvh;
+    border-radius: 6px 14px 14px 6px;
+    animation: book-rise 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .book-paper > [aria-hidden].rounded-full {
+    display: none;
+  }
+}
+
+.book-swing {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  perspective: 1600px;
+}
+.book-swing-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  border-radius: 6px 14px 14px 6px;
+  background: linear-gradient(90deg, #3a1f0f 0 14px, #6b3f22 18px, #5d351c);
+  transform-origin: left center;
+  animation: book-swing 1000ms cubic-bezier(0.55, 0.05, 0.3, 1) 250ms both;
+}
+.book-swing-art {
+  width: min(62%, 230px);
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px rgba(214, 180, 112, 0.8), 0 14px 30px rgba(0, 0, 0, 0.5);
+}
+@media (min-width: 768px) {
+  /* on a wide screen the cover lifts off the left page */
+  .book-swing-cover {
+    right: 50%;
+  }
+}
+
+@keyframes book-rise {
+  from { opacity: 0; transform: translateY(40px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes book-swing {
+  0% { transform: rotateY(0); opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: rotateY(-112deg); opacity: 0; visibility: hidden; }
+}
+
+html[data-motion="off"] .book-swing,
+html[data-motion="gentle"] .book-swing { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .book-swing { display: none; }
+}
+
+.book-paper h2 { padding-right: 28px; }
