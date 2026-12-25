@@ -26,6 +26,7 @@ export const DECOR: DecorSpec[] = [
   spec("frame", "Bibliophile frame", 0.66),
   spec("globe", "Globe", 0.82),
   spec("calendar", "Flip calendar", 0.5),
+  { kind: "tableclock", name: "Table clock", h: 0.72, viewBox: [64, 72] },
   spec("camera", "Vintage camera", 0.5),
   spec("chai", "Kulhad chai", 0.62),
   spec("glasses", "Reading glasses", 0.3),
@@ -54,6 +55,13 @@ export function decorSize(kind: DecorKind): CSSProperties {
 }
 
 export function DecorArt({ kind, className = "" }: { kind: DecorKind; className?: string }) {
+  if (kind === "tableclock") {
+    return (
+      <svg viewBox="0 0 64 72" className={`block h-full w-full ${className}`} aria-hidden>
+        <TableClock />
+      </svg>
+    );
+  }
   if (kind === "calendar") {
     return (
       <svg viewBox="0 0 56 56" className={`block h-full w-full ${className}`} aria-hidden>
@@ -118,6 +126,44 @@ function TodayCalendar() {
       </text>
       <path d="M3 33h50" stroke="#e3dbcf" />
       <path d="M16 4v8M40 4v8" stroke="#8a8178" strokeWidth="2.5" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** A mantel clock that keeps the viewer's own time. Read only in the browser, like the calendar. */
+function TableClock() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const s = now ? now.getSeconds() : 0;
+  const m = now ? now.getMinutes() + s / 60 : 10;
+  const h = now ? (now.getHours() % 12) + m / 60 : 10;
+  const hand = (turn: number) => `rotate(${turn} 32 40)`;
+
+  return (
+    <>
+      <ellipse cx="32" cy="70" rx="27" ry="2" fill="#000" opacity=".3" />
+      <path d="M12 66l-3 5h8l1-5zM52 66l3 5h-8l-1-5z" fill="#a8772c" />
+      <path d="M6 68V34C6 17 17 8 32 8s26 9 26 26v34z" fill="#7a4424" />
+      <path d="M9 65V34C9 19 19 11 32 11s23 8 23 23v31z" fill="#96592f" />
+      <path d="M13 33C14 21 21 15 30 14" fill="none" stroke="#d89a64" strokeWidth="2" strokeLinecap="round" opacity=".7" />
+      <rect x="4" y="63" width="56" height="5" rx="1.5" fill="#5d3019" />
+      <circle cx="32" cy="6" r="3" fill="#e0b556" />
+      <circle cx="32" cy="40" r="21" fill="#8a611f" />
+      <circle cx="32" cy="40" r="19.6" fill="#f0cf7a" />
+      <circle cx="32" cy="40" r="17.4" fill="#fbf4e2" />
+      {Array.from({ length: 12 }, (_, i) => (
+        <path key={i} d={i % 3 ? "M32 24v2" : "M32 23.6v3.6"} stroke="#4a3020" strokeWidth={i % 3 ? 0.7 : 1.5} transform={hand(i * 30)} />
+      ))}
+      <path d="M32 43V31" stroke="#2f2018" strokeWidth="2.4" strokeLinecap="round" transform={hand(h * 30)} />
+      <path d="M32 44V26" stroke="#2f2018" strokeWidth="1.4" strokeLinecap="round" transform={hand(m * 6)} />
+      <path className="clock-seconds" d="M32 45V25" stroke="#c0392b" strokeWidth=".7" strokeLinecap="round" transform={hand(s * 6)} />
+      <circle cx="32" cy="40" r="2" fill="#c99a3c" />
+      <path d="M18 36C20 29 25 25 31 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" opacity=".8" />
     </>
   );
 }
