@@ -72,7 +72,7 @@
 @keyframes snow-near { to { background-position: -50px 300px; } }
 
 /* ── curtains: heavy folds in the room's colour, tied back ── */
-.room .curtain {
+.room .room-stage .curtain {
   top: -2px;
   bottom: -26px;
   width: 24%;
@@ -80,8 +80,8 @@
   background: url("./textures/folds.png") center / 100% 100%, var(--curtain);
   filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.35));
 }
-.room .curtain-left { left: -10%; clip-path: polygon(0 0, 100% 0, 92% 30%, 58% 58%, 52% 62%, 70% 80%, 82% 100%, 0 100%); }
-.room .curtain-right { right: -10%; clip-path: polygon(0 0, 100% 0, 100% 100%, 18% 100%, 30% 80%, 48% 62%, 42% 58%, 8% 30%); }
+.room .room-stage .curtain-left { left: -10%; clip-path: polygon(0 0, 100% 0, 92% 30%, 58% 58%, 52% 62%, 70% 80%, 82% 100%, 0 100%); }
+.room .room-stage .curtain-right { right: -10%; clip-path: polygon(0 0, 100% 0, 100% 100%, 18% 100%, 30% 80%, 48% 62%, 42% 58%, 8% 30%); }
 .room[data-style="industrial"] .curtain { display: none; }
 .room[data-style="industrial"][data-curtains="on"] .curtain { display: block; }
 .room[data-time="night"] .curtain { filter: brightness(0.55); }
@@ -96,16 +96,16 @@ html[data-motion="gentle"] .room .window-weather::after { animation: none; }
 .room[data-style] { overflow-x: clip; }
 .room .room-stage > .mb-8 { margin-inline: calc(50% - 50vw); padding-inline: 0; }
 .room .room-stage > .mb-8 > .room-window { width: 100%; max-width: none; height: clamp(230px, 34vw, 400px); }
-.room .room-window .window-recess { left: 0; right: 0; }
-.room .room-window .window-rod { left: 6px; right: 6px; }
-.room .room-window .window-sill { left: 0; right: 0; }
-.room .room-window .curtain { width: clamp(64px, 17%, 230px); }
-.room .room-window .curtain-left { left: 0; }
-.room .room-window .curtain-right { right: 0; }
+.room .room-stage .room-window .window-recess { left: 0; right: 0; }
+.room .room-stage .room-window .window-rod { left: 6px; right: 6px; }
+.room .room-stage .room-window .window-sill { left: 0; right: 0; }
+.room .room-stage .room-window .curtain { width: clamp(64px, 17%, 230px); }
+.room .room-stage .room-window .curtain-left { left: 0; }
+.room .room-stage .room-window .curtain-right { right: 0; }
 /* the glass's edge shadow stays behind the curtains, and the wreath grows with the window */
-.room .room-window .window-frame::after { z-index: 1; }
-[data-season="christmas"] .room-window .season-wreath,
-.room .room-window:has(.window-mullions--wide) .season-wreath { width: clamp(84px, 13vw, 150px); }
+.room .room-stage .room-window .window-frame::after { z-index: 1; }
+[data-season="christmas"] .room-stage .room-window .season-wreath,
+.room .room-stage .room-window:has(.window-mullions--wide) .season-wreath { width: clamp(84px, 13vw, 150px); }
 
 /* ── the bookcase in one even tone, side to side ── */
 .room .shelf-unit[data-structure="case"] {
@@ -123,3 +123,24 @@ html[data-motion="gentle"] .room .window-weather::after { animation: none; }
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 360px);
   mask-image: linear-gradient(180deg, transparent, #000 360px);
 }
+
+/* the tiny window in the room editor's preview keeps slim woodwork, so the view still shows */
+.room .h-14 > .room-window .window-frame { border-width: 3px; }
+.room .h-14 > .room-window .window-recess { inset: -3px -3px 4px; border-width: 3px; }
+.room .h-14 > .room-window .window-sill { height: 6px; }
+.room .h-14 > .room-window .window-rod { height: 4px; top: -8px; }
+.room .h-14 > .room-window .window-rod::before,
+.room .h-14 > .room-window .window-rod::after { top: -2px; width: 8px; height: 8px; }
+.room .h-14 > .room-window .curtain::before { display: none; }
+
+/* the running hourglass, or a still one when motion is turned down */
+.hourglass { display: block; }
+.hourglass-still { display: none; }
+html[data-motion="off"] .hourglass,
+html[data-motion="gentle"] .hourglass { display: none; }
+html[data-motion="off"] .hourglass-still,
+html[data-motion="gentle"] .hourglass-still { display: block; }
+
+/* with motion turned down the clock keeps time without a blinking colon */
+html[data-motion="off"] .clock-colon,
+html[data-motion="gentle"] .clock-colon { opacity: 1; }

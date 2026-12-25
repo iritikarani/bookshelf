@@ -30,6 +30,7 @@ export type DecorKind =
   | "frame"
   | "globe"
   | "calendar"
+  | "tableclock"
   | "camera"
   | "stack"
   | "chai"

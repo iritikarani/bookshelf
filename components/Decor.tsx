@@ -26,6 +26,7 @@ export const DECOR: DecorSpec[] = [
   spec("frame", "Bibliophile frame", 0.66),
   spec("globe", "Globe", 0.82),
   spec("calendar", "Flip calendar", 0.5),
+  { kind: "tableclock", name: "Digital clock", h: 0.56, viewBox: [96, 62] },
   spec("camera", "Vintage camera", 0.5),
   spec("chai", "Kulhad chai", 0.62),
   spec("glasses", "Reading glasses", 0.3),
@@ -54,11 +55,29 @@ export function decorSize(kind: DecorKind): CSSProperties {
 }
 
 export function DecorArt({ kind, className = "" }: { kind: DecorKind; className?: string }) {
+  if (kind === "tableclock") {
+    return (
+      <svg viewBox="0 0 96 62" className={`block h-full w-full ${className}`} aria-hidden>
+        <TableClock />
+      </svg>
+    );
+  }
   if (kind === "calendar") {
     return (
       <svg viewBox="0 0 56 56" className={`block h-full w-full ${className}`} aria-hidden>
         <TodayCalendar />
       </svg>
+    );
+  }
+  // The hourglass runs on its own; with motion turned down in settings, a still one is shown.
+  if (kind === "hourglass") {
+    return (
+      <>
+        {["hourglass", "hourglass-still"].map((file) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={file} src={`${BASE_PATH}/decor/${file}.svg`} alt="" draggable={false} className={`${file} h-full w-full object-contain object-bottom ${className}`} />
+        ))}
+      </>
     );
   }
   // eslint-disable-next-line @next/next/no-img-element
@@ -107,6 +126,64 @@ function TodayCalendar() {
       </text>
       <path d="M3 33h50" stroke="#e3dbcf" />
       <path d="M16 4v8M40 4v8" stroke="#8a8178" strokeWidth="2.5" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** Which of the seven segments light up for each digit: top, top right, bottom right, bottom, bottom left, top left, middle. */
+const SEGMENTS = ["1111110", "0110000", "1101101", "1111001", "0110011", "1011011", "1011111", "1110000", "1111111", "1111011"];
+const SEGMENT_PATHS = ["M2 0h8l-2 2.6H4z", "M12 1v9l-1.3 1L9.4 9.6V3.4z", "M12 21v-9l-1.3-1-1.3 1.4v6.2z", "M2 22h8l-2-2.6H4z", "M0 21v-9l1.3-1 1.3 1.4v6.2z", "M0 1v9l1.3 1 1.3-1.4V3.4z", "M2 11l1.6-1.3h4.8L10 11l-1.6 1.3H3.6z"];
+
+function Digit({ value, x }: { value: number | null; x: number }) {
+  return (
+    <g transform={`translate(${x} 19)`}>
+      {SEGMENT_PATHS.map((d, i) => (
+        <path key={i} d={d} fill="#1d2420" opacity={value !== null && SEGMENTS[value][i] === "1" ? 1 : 0.07} />
+      ))}
+    </g>
+  );
+}
+
+const DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+/** A digital table clock showing the viewer's own time and date. Read only in the browser, like the calendar. */
+function TableClock() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const hour = now ? now.getHours() % 12 || 12 : null;
+  const min = now ? now.getMinutes() : null;
+  const small = { fontFamily: "JetBrains Mono, monospace", fontWeight: 700, fill: "#1d2420" };
+
+  return (
+    <>
+      <ellipse cx="48" cy="60" rx="44" ry="2" fill="#000" opacity=".3" />
+      <rect x="28" y="1" width="40" height="7" rx="2.5" fill="#15161a" />
+      <rect x="2" y="5" width="92" height="55" rx="12" fill="#25272c" />
+      <path d="M8 14q2-6 10-6.5h58" fill="none" stroke="#fff" strokeWidth="1.2" strokeLinecap="round" opacity=".25" />
+      <rect x="8" y="12" width="80" height="41" rx="4" fill="#c9d3c4" stroke="#0e0f12" strokeWidth="1.5" />
+      <text x="11" y="23" fontSize="5" {...small}>
+        {now ? (now.getHours() < 12 ? "AM" : "PM") : ""}
+      </text>
+      <Digit value={hour !== null && hour >= 10 ? 1 : null} x={14} />
+      <Digit value={hour === null ? null : hour % 10} x={29} />
+      <g className="clock-colon" opacity={now && now.getSeconds() % 2 ? 0.2 : 1}>
+        <rect x="45" y="24" width="3" height="3" fill="#1d2420" />
+        <rect x="45" y="33" width="3" height="3" fill="#1d2420" />
+      </g>
+      <Digit value={min === null ? null : Math.floor(min / 10)} x={52} />
+      <Digit value={min === null ? null : min % 10} x={67} />
+      <path d="M11 44h74" stroke="#1d2420" strokeWidth=".5" opacity=".5" />
+      <text x="13" y="50.5" fontSize="6" {...small}>
+        {now ? DAYS[now.getDay()] : ""}
+      </text>
+      <text x="83" y="50.5" fontSize="6" textAnchor="end" {...small}>
+        {now ? `${now.getDate()} ${MONTHS[now.getMonth()]}` : ""}
+      </text>
     </>
   );
 }

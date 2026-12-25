@@ -1,37 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { SunMotes } from "./Living";
 import { WindowView } from "./WindowView";
-
-const LAMP_KEY = "exlibris:lamp";
-
-const LAMP_EVENT = "exlibris:lamp";
-
-/** Whether the reading lamp is switched on. Remembered per browser, and kept in step everywhere it's shown. */
-export function useLamp(): [boolean, () => void] {
-  const [on, setOn] = useState(true);
-  useEffect(() => {
-    const read = () => {
-      try {
-        const v = localStorage.getItem(LAMP_KEY);
-        setOn(v === null || v === "1");
-      } catch {}
-    };
-    read();
-    window.addEventListener(LAMP_EVENT, read);
-    return () => window.removeEventListener(LAMP_EVENT, read);
-  }, []);
-  const toggle = () => {
-    const next = !on;
-    setOn(next);
-    try {
-      localStorage.setItem(LAMP_KEY, next ? "1" : "0");
-    } catch {}
-    window.dispatchEvent(new Event(LAMP_EVENT));
-  };
-  return [on, toggle];
-}
 
 /** A string of fairy lights across the wall (shown when the room has them). */
 export function FairyLights({ className = "" }: { className?: string }) {
@@ -208,10 +179,8 @@ export function RoomWindow({ className = "", compact = false }: { className?: st
 
 /** A corner of a home: a window centred above the shelves and a rug on the floor, on every screen size. */
 export function RoomScene({ children, standing }: { children: ReactNode; standing: boolean }) {
-  const [lampOn] = useLamp();
   return (
-    <div className="room-stage relative flex flex-1 flex-col" data-lamp={lampOn ? "on" : "off"}>
-      <div aria-hidden className="lamp-glow pointer-events-none absolute inset-0 -z-0" />
+    <div className="room-stage relative flex flex-1 flex-col">
       <SunMotes />
       <FairyLights />
 
