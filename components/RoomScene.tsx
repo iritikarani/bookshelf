@@ -214,7 +214,6 @@ export function RoomScene({ children, standing }: { children: ReactNode; standin
       <div aria-hidden className="lamp-glow pointer-events-none absolute inset-0 -z-0" />
       <SunMotes />
       <FairyLights />
-      <div className="room-pendant" aria-hidden />
 
       <div className="mb-8 flex justify-center px-4">
         <RoomWindow compact className="h-28 w-full max-w-sm sm:h-36 lg:h-48 lg:max-w-md" />
