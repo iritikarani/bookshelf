@@ -8,6 +8,7 @@ import { BookDates, BookNotes, BookQuotes, BookTags, type BookPatch } from "./Bo
 import { DISPLAY_OPTIONS, PoseIcon } from "./BookSpine";
 import { useCoverColor } from "@/lib/useCoverColor";
 import { BookCover } from "./BookCover";
+import { BookCoverDesign } from "./BookCoverDesign";
 import { ChevronLeft, ChevronRight, PencilIcon, TrashIcon } from "./Icons";
 import { MARKS, MarkChips, MarkPicker } from "./Marks";
 import { ReadingProgress } from "./ReadingProgress";
@@ -71,9 +72,7 @@ export function BookDetail(props: BookDetailProps) {
       overlay={
         <div key={`cover-${book.id}`} className="book-swing" aria-hidden>
           <div className="book-swing-cover">
-            <div className="book-swing-art">
-              <BookCover book={book} size="L" />
-            </div>
+            <BookCoverDesign />
           </div>
         </div>
       }
