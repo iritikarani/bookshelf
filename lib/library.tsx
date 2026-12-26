@@ -420,6 +420,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const current = dataRef.current?.books.find((b) => b.id === id);
       if (!current) return;
       const { shelf_id, ...rest } = patch;
+      // Finishing a book you were reading moves you to its last page, so the tracker counts the rest
+      // of it today. A book marked finished without ever being "Reading" is just being catalogued.
+      if (!opts?.skipAutoLog && current.status === "reading" && rest.status === "read" && rest.current_page === undefined && current.pages) {
+        rest.current_page = current.pages;
+      }
       // The page this book was on just before this change.
       const entry = pageSeen.current.get(id);
       const dataPage = current.current_page ?? null;
