@@ -16,8 +16,8 @@
   box-shadow: 0 0 0 5px var(--binding), 0 0 0 6px var(--lamp-metal, var(--binding)), 0 30px 60px -12px rgba(0, 0, 0, 0.6);
 }
 .dark .book-paper {
-  --binding: color-mix(in srgb, var(--room-wall) 14%, #181a18);
-  background: var(--wall-layers), color-mix(in srgb, var(--room-wall) 14%, #181a18);
+  --binding: var(--room-night, color-mix(in srgb, var(--room-wall) 14%, #181a18));
+  background: var(--wall-layers), var(--room-night, color-mix(in srgb, var(--room-wall) 14%, #181a18));
 }
 .book-paper h2,
 .book-paper .font-serif {
@@ -66,7 +66,7 @@
 }
 .dark .book-swing-cover {
   background: linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 12px, rgba(255, 255, 255, 0.08) 15px, transparent 24px),
-    var(--wall-layers), color-mix(in srgb, var(--room-wall) 14%, #181a18);
+    var(--wall-layers), var(--room-night, color-mix(in srgb, var(--room-wall) 14%, #181a18));
 }
 .book-swing-design {
   width: 100%;

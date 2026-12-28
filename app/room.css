@@ -234,7 +234,7 @@
   --lamp-metal: #232323;
   --rug: #6a6158;
   --rug-2: #8d8377;
-  --room-wall: #b06d58;
+  --room-wall: #c99580;
   --room-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32'%3E%3Cg fill='none' stroke='rgba(255,240,230,0.28)' stroke-width='2'%3E%3Cpath d='M0 1h64M0 17h64M1 1v16M33 17v16'/%3E%3C/g%3E%3C/svg%3E");
   --frame-base: #7a5940;
   --hardware: #242424;
@@ -280,7 +280,7 @@
     var(--tex-plaster),
     var(--time-wash),
     var(--room-pattern),
-    color-mix(in srgb, var(--room-wall) 14%, #181a18);
+    var(--room-night, color-mix(in srgb, var(--room-wall) 14%, #181a18));
   background-attachment: fixed;
 }
 

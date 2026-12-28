@@ -119,11 +119,11 @@ export function BookDetail(props: BookDetailProps) {
               </>
             ) : (
               <>
-                <p className="font-serif text-lg" style={{ color: MARKS[book.status === "read" ? "to_read" : book.status].color }}>
+                <p className="font-serif text-lg" style={{ color: MARKS[book.status === "read" ? "to_read" : book.status].text }}>
                   {book.status === "reading" ? "📖 Reading it now" : book.status === "dnf" ? "⏸ Didn’t finish" : "🔖 Want to read"}
                 </p>
                 {book.status === "reading" && (
-                  <ReadingProgress book={book} color={MARKS.reading.color} onSave={canEdit && onProgress ? (patch) => onProgress(book, patch) : undefined} />
+                  <ReadingProgress book={book} color={MARKS.reading.text} onSave={canEdit && onProgress ? (patch) => onProgress(book, patch) : undefined} />
                 )}
                 {book.status !== "to_read" && <BookDates book={book} onSave={save} />}
               </>

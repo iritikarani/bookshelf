@@ -690,7 +690,7 @@ function Peek({ book, rect }: { book: Book; rect: DOMRect }) {
       </div>
       {book.status === "reading" && progressPercent(book) !== null && (
         <div className="mt-2 flex items-center gap-2">
-          <ProgressBar percent={progressPercent(book)!} color={MARKS.reading.color} className="flex-1" />
+          <ProgressBar percent={progressPercent(book)!} color={MARKS.reading.text} className="flex-1" />
           <span className="font-mono text-xs text-ink-soft">p. {book.current_page}/{book.pages}</span>
         </div>
       )}

@@ -6,10 +6,10 @@ import { SparkleBurst, useBurst } from "./Living";
 
 /** Marks: a favourite heart plus where the book is in your reading life. */
 export const MARKS = {
-  favourite: { label: "Favourite", short: "Favourite", icon: "❤", color: "#d6455f" },
-  reading: { label: "Reading", short: "Reading", icon: "📖", color: "#e0a031" },
-  to_read: { label: "Want to read", short: "Want to read", icon: "🔖", color: "#4f86c9" },
-  dnf: { label: "Didn’t finish", short: "DNF", icon: "⏸", color: "#8a7f74" },
+  favourite: { label: "Favourite", short: "Favourite", icon: "❤", color: "#d6455f", text: "rgb(var(--mark-fav))", tint: "rgb(var(--mark-fav) / 0.1)" },
+  reading: { label: "Reading", short: "Reading", icon: "📖", color: "#e0a031", text: "rgb(var(--mark-reading))", tint: "rgb(var(--mark-reading) / 0.1)" },
+  to_read: { label: "Want to read", short: "Want to read", icon: "🔖", color: "#4f86c9", text: "rgb(var(--mark-want))", tint: "rgb(var(--mark-want) / 0.1)" },
+  dnf: { label: "Didn’t finish", short: "DNF", icon: "⏸", color: "#8a7f74", text: "rgb(var(--mark-dnf))", tint: "rgb(var(--mark-dnf) / 0.1)" },
 } as const;
 
 export type MarkFilter = "all" | "favourite" | "reading" | "to_read";
@@ -90,7 +90,7 @@ function useRibbonMotion(book: Pick<Book, "favourite" | "status"> & Partial<Pick
 
 /** Small labelled chips describing a book's marks. */
 export function MarkChips({ book, className = "" }: { book: Pick<Book, "favourite" | "status">; className?: string }) {
-  const chips: { key: string; label: string; icon: string; color: string }[] = [];
+  const chips: { key: string; label: string; icon: string; text: string; tint: string }[] = [];
   if (book.favourite) chips.push({ key: "favourite", ...MARKS.favourite });
   if (book.status === "reading") chips.push({ key: "reading", ...MARKS.reading });
   if (book.status === "to_read") chips.push({ key: "to_read", ...MARKS.to_read });
@@ -99,7 +99,7 @@ export function MarkChips({ book, className = "" }: { book: Pick<Book, "favourit
   return (
     <span className={`inline-flex flex-wrap gap-1.5 ${className}`}>
       {chips.map((c) => (
-        <span key={c.key} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: `${c.color}22`, color: c.color }}>
+        <span key={c.key} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium" style={{ background: `linear-gradient(${c.tint}, ${c.tint}), rgb(var(--paper))`, color: c.text }}>
           <span aria-hidden>{c.icon}</span>
           {c.label}
         </span>
@@ -121,11 +121,11 @@ export function MarkPicker({
   onStatus: (s: ReadStatus) => void;
 }) {
   const [sparkle, fireSparkle] = useBurst(800);
-  const statuses: { id: ReadStatus; label: string; icon: string; color?: string }[] = [
-    { id: "to_read", label: MARKS.to_read.label, icon: MARKS.to_read.icon, color: MARKS.to_read.color },
-    { id: "reading", label: MARKS.reading.label, icon: MARKS.reading.icon, color: MARKS.reading.color },
+  const statuses: { id: ReadStatus; label: string; icon: string; text?: string; tint?: string }[] = [
+    { id: "to_read", label: MARKS.to_read.label, icon: MARKS.to_read.icon, text: MARKS.to_read.text, tint: MARKS.to_read.tint },
+    { id: "reading", label: MARKS.reading.label, icon: MARKS.reading.icon, text: MARKS.reading.text, tint: MARKS.reading.tint },
     { id: "read", label: "Finished", icon: "✓" },
-    { id: "dnf", label: "DNF", icon: MARKS.dnf.icon, color: MARKS.dnf.color },
+    { id: "dnf", label: "DNF", icon: MARKS.dnf.icon, text: MARKS.dnf.text, tint: MARKS.dnf.tint },
   ];
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -137,7 +137,7 @@ export function MarkPicker({
           onFavourite(!favourite);
         }}
         className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition"
-        style={favourite ? { borderColor: MARKS.favourite.color, backgroundColor: `${MARKS.favourite.color}1f`, color: MARKS.favourite.color } : undefined}
+        style={favourite ? { borderColor: MARKS.favourite.text, background: `linear-gradient(${MARKS.favourite.tint}, ${MARKS.favourite.tint}), rgb(var(--paper))`, color: MARKS.favourite.text } : undefined}
       >
         <span aria-hidden className="relative">
           {favourite ? "❤" : "♡"}
@@ -157,7 +157,7 @@ export function MarkPicker({
               aria-checked={on}
               onClick={() => onStatus(s.id)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition ${on ? "" : "border-line text-ink-soft hover:text-ink"}`}
-              style={on ? { borderColor: s.color ?? "rgb(var(--accent))", backgroundColor: `${s.color ?? "#547562"}1f`, color: s.color ?? "rgb(var(--accent))" } : undefined}
+              style={on ? { borderColor: s.text ?? "rgb(var(--accent))", background: `linear-gradient(${s.tint ?? "rgb(var(--accent) / 0.1)"}, ${s.tint ?? "rgb(var(--accent) / 0.1)"}), rgb(var(--paper))`, color: s.text ?? "rgb(var(--accent))" } : undefined}
             >
               <span aria-hidden>{s.icon}</span> {s.label}
             </button>

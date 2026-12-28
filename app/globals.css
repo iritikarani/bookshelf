@@ -12,6 +12,11 @@
   --accent: 84 117 98;
   --accent-ink: 255 255 255;
   --danger: 158 49 38;
+  --mark-fav: 176 46 69;
+  --mark-reading: 138 92 10;
+  --mark-want: 43 95 158;
+  --mark-dnf: 110 104 97;
+  --star: 176 112 8;
   /* Books are the hero: about a quarter wider and a sixth taller than they used to be. */
   --cover-w: 88px;
   --cover-h: 126px;
@@ -48,6 +53,11 @@
   --accent: 143 184 158;
   --accent-ink: 18 28 22;
   --danger: 236 128 112;
+  --mark-fav: 255 140 156;
+  --mark-reading: 238 182 85;
+  --mark-want: 148 188 242;
+  --mark-dnf: 168 163 155;
+  --star: 251 191 36;
   --ivory: 237 233 223;
   --parchment: 52 49 43;
   --forest: 143 184 158;
