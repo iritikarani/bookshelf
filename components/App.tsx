@@ -507,11 +507,11 @@ function AppInner() {
 }
 
 function MarkFilterBar({ value, onChange, books }: { value: MarkFilter; onChange: (f: MarkFilter) => void; books: Book[] }) {
-  const options: { id: MarkFilter; label: string; icon?: string; color?: string }[] = [
+  const options: { id: MarkFilter; label: string; icon?: string; color?: string; tint?: string }[] = [
     { id: "all", label: "All books" },
-    { id: "favourite", label: "Favourites", icon: MARKS.favourite.icon, color: MARKS.favourite.color },
-    { id: "reading", label: "Reading", icon: MARKS.reading.icon, color: MARKS.reading.color },
-    { id: "to_read", label: "Want to read", icon: MARKS.to_read.icon, color: MARKS.to_read.color },
+    { id: "favourite", label: "Favourites", icon: MARKS.favourite.icon, color: MARKS.favourite.text, tint: MARKS.favourite.tint },
+    { id: "reading", label: "Reading", icon: MARKS.reading.icon, color: MARKS.reading.text, tint: MARKS.reading.tint },
+    { id: "to_read", label: "Want to read", icon: MARKS.to_read.icon, color: MARKS.to_read.text, tint: MARKS.to_read.tint },
   ];
   return (
     <div className="mb-5 flex gap-2 overflow-x-auto pb-1 no-scrollbar" role="radiogroup" aria-label="Highlight books by mark">
@@ -526,7 +526,7 @@ function MarkFilterBar({ value, onChange, books }: { value: MarkFilter; onChange
             aria-checked={on}
             onClick={() => onChange(o.id)}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm backdrop-blur transition ${on ? "shadow-sm" : "border-line bg-paper/50 text-ink-soft hover:text-ink"}`}
-            style={on ? { borderColor: o.color ?? "rgb(var(--accent))", backgroundColor: o.color ? `${o.color}22` : "rgb(var(--accent) / 0.12)", color: o.color ?? "rgb(var(--ink))" } : undefined}
+            style={on ? { borderColor: o.color ?? "rgb(var(--accent))", background: `linear-gradient(${o.tint ?? "rgb(var(--accent) / 0.1)"}, ${o.tint ?? "rgb(var(--accent) / 0.1)"}), rgb(var(--paper))`, color: o.color ?? "rgb(var(--ink))" } : undefined}
           >
             {o.icon && <span aria-hidden>{o.icon}</span>}
             {o.label}

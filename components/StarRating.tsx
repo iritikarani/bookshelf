@@ -23,7 +23,7 @@ const fillFor = (n: number, rating: number): 0 | 0.5 | 1 => (rating >= n ? 1 : r
 
 export function StarDisplay({ rating, size = 18, className = "" }: { rating: number; size?: number; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-0.5 text-amber-500 dark:text-amber-400 ${className}`} role="img" aria-label={`${formatRating(rating)} out of 5 stars`}>
+    <span className={`inline-flex items-center gap-0.5 text-[rgb(var(--star))] ${className}`} role="img" aria-label={`${formatRating(rating)} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((n) => (
         <Star key={n} fill={fillFor(n, rating)} size={size} emptyClass="text-ink-soft/40" />
       ))}
@@ -41,7 +41,7 @@ export function StarInput({ value, onChange }: { value: number; onChange: (v: nu
   return (
     <div role="radiogroup" aria-label="Rating" className="flex items-center gap-1">
       {[1, 2, 3, 4, 5].map((n) => (
-        <span key={n} className="relative rounded p-1 text-amber-500 transition-transform hover:scale-110 dark:text-amber-400">
+        <span key={n} className="relative rounded p-1 text-[rgb(var(--star))] transition-transform hover:scale-110">
           <Star fill={fillFor(n, value)} size={28} emptyClass="text-ink-soft/50" />
           {[n - 0.5, n].map((v, half) => (
             <button

@@ -228,7 +228,7 @@ function Shelf({ id, title, count, disabled, children }: { id: StatusShelf; titl
     <section ref={setNodeRef} aria-label={`${title}, ${count} ${count === 1 ? "book" : "books"}`}>
       <h2 className="mb-2 flex items-baseline gap-2 font-serif text-2xl">
         {mark && (
-          <span aria-hidden className="text-base" style={{ color: mark.color }}>
+          <span aria-hidden className="text-base" style={{ color: mark.text }}>
             {mark.icon}
           </span>
         )}
@@ -275,7 +275,7 @@ function ShelfBook({ book, shelf, onOpen, onMark, readOnly }: { book: Book; shel
         )}
       </button>
       {book.favourite && shelf !== "favourite" && (
-        <span aria-label="Favourite" className="absolute bottom-1 right-1 rounded-full bg-paper/90 px-1.5 text-xs" style={{ color: MARKS.favourite.color }}>
+        <span aria-label="Favourite" className="absolute bottom-1 right-1 rounded-full bg-paper/90 px-1.5 text-xs" style={{ color: MARKS.favourite.text }}>
           ❤
         </span>
       )}
