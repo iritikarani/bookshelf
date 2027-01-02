@@ -8,14 +8,12 @@ import { INDIAN_PUBLISHERS } from "@/lib/indianPublishers";
 import { useLibrary } from "@/lib/library";
 import { fetchWorkDescription, type SearchResult } from "@/lib/search";
 import { useBookSearch } from "@/lib/useBookSearch";
-import { placeBook } from "@/lib/shelfRoom";
 import { authorCounts } from "@/lib/stats";
 import { bookKey } from "@/lib/goodreads";
-import type { Book, BookDisplay, BookDraft, ReadStatus, Shelf } from "@/lib/types";
+import type { Book, BookDisplay, BookDraft, ReadStatus } from "@/lib/types";
 import { DISPLAY_OPTIONS, PoseIcon } from "./BookSpine";
 import { MAX_TAGS, cleanTag } from "./BookJournal";
 import { MarkPicker } from "./Marks";
-import { perCaseOf } from "@/lib/room";
 import { BookCover, GeneratedCover } from "./BookCover";
 import { ResultCover } from "./ResultCover";
 import { SearchIcon, UploadIcon } from "./Icons";
@@ -57,22 +55,6 @@ export function AddBookDialog({ open, onClose, editing, defaultShelfId, initialR
   );
 }
 
-/** "Top shelf" → "The top shelf"; a named shelf stays as named. */
-function shelfLabel(shelf: Shelf | undefined, lower = false): string {
-  if (!shelf) return lower ? "another shelf" : "That shelf";
-  const plain = /^(top|middle|bottom) shelf$|^shelf \d+$/i.test(shelf.name.trim());
-  const name = plain ? `the ${shelf.name.trim().toLowerCase()}` : `“${shelf.name.trim()}”`;
-  return lower ? name : name.charAt(0).toUpperCase() + name.slice(1);
-}
-
-/** "Shelf 4", "Shelf 5"…: plain names, kept off the wood like "Top shelf". */
-function nextShelfNames(shelves: Shelf[], count: number): string[] {
-  const taken = new Set(shelves.map((s) => s.name.trim().toLowerCase()));
-  const names: string[] = [];
-  for (let n = shelves.length + 1; names.length < count; n++) if (!taken.has(`shelf ${n}`)) names.push(`Shelf ${n}`);
-  return names;
-}
-
 function AddBookForm({
   editing,
   defaultShelfId,
@@ -84,7 +66,7 @@ function AddBookForm({
   initialResult?: SearchResult | null;
   onDone: (b: Book | null, note?: string | null) => void;
 }) {
-  const { books: allBooks, profile, shelves, allShelves, shelfLabel: roomShelfLabel, itemsByShelf, addBook, addShelf, updateBook, uploadCover } = useLibrary();
+  const { books: allBooks, shelves, allShelves, shelfLabel: roomShelfLabel, addBook, updateBook, uploadCover } = useLibrary();
   const listId = useId();
 
   const [title, setTitle] = useState(editing?.title ?? "");
@@ -244,35 +226,8 @@ function AddBookForm({
         onDone(null);
         return;
       }
-      // A full shelf passes the book along, like at home: to the next shelf with room,
-      // or, when every shelf is full, to a new bookcase.
-      const chosen = shelves.find((s) => s.id === shelfId);
-      const place = placeBook(shelves, itemsByShelf, shelfId, display, draft.pages);
-      let note: string | null = null;
-      if ("newBookcase" in place) {
-        // If the last bookcase is missing shelves, fill it out; otherwise add a whole new bookcase.
-        const perCase = perCaseOf(profile?.room);
-        const missing = (perCase - (shelves.length % perCase)) % perCase;
-        const names = nextShelfNames(shelves, missing || perCase);
-        const added: Shelf[] = [];
-        for (const name of names) {
-          const s = await addShelf(name);
-          if (!s) break;
-          added.push(s);
-        }
-        const target = added[0];
-        if (target) {
-          draft.shelf_id = target.id;
-          note = missing
-            ? "Your shelves were full, so it went on a new shelf."
-            : "Your bookcase is full, so a new bookcase was added for it. Swipe or use the arrows to see it.";
-        }
-      } else if (place.shelfId !== shelfId) {
-        draft.shelf_id = place.shelfId;
-        const to = shelves.find((s) => s.id === place.shelfId);
-        note = `${shelfLabel(chosen)} is full, so it went on ${shelfLabel(to, true)}.`;
-      }
-      onDone(await addBook(draft), note);
+      // Shelves are endless (they scroll sideways), so the book goes on the shelf you chose.
+      onDone(await addBook(draft), null);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Couldn't save that book.");
     } finally {

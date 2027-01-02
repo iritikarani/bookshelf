@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useLibrary } from "@/lib/library";
 import { finishedCount, isUnlocked, rewardFor } from "@/lib/rewards";
 import {
@@ -37,6 +37,7 @@ const SPINES = ["#f2c4c0", "#c8cbf0", "#f3e3a2", "#bfe3cf", "#bfd8ee", "#ecc5dc"
 /** A tiny version of the room: wall, shelf structure, a few spines and a plant (and the floor, when asked). */
 export function StylePreview({ a, room, withFloor = false, tall = false, season }: { a: Aesthetic; room?: RoomSettings | null; withFloor?: boolean; tall?: boolean; season?: string | null }) {
   const structure = structureOf(a, room);
+  const rows = tall ? perCaseOf(room) : 2;
   const row = (offset: number) => (
     <div className="shelf-cell flex h-[30px] items-end gap-[2px] !px-2" aria-hidden>
       {[0, 1, 2, 3].map((i) => (
@@ -51,7 +52,7 @@ export function StylePreview({ a, room, withFloor = false, tall = false, season 
     <div
       data-style={a.id}
       {...roomAttrs(room, undefined, season)}
-      className={`room relative flex items-end overflow-hidden rounded-lg px-4 pt-3 ${tall ? "h-[190px] justify-end pr-[8%]" : "h-[118px] justify-center"} ${withFloor ? "pb-[34px]" : ""}`}
+      className={`room relative flex items-end overflow-hidden rounded-lg px-4 pt-3 ${tall ? `${rows > 3 ? "h-[244px]" : "h-[190px]"} justify-end pr-[8%]` : "h-[118px] justify-center"} ${withFloor ? "pb-[34px]" : ""}`}
       style={{ ...roomStyle(room), backgroundAttachment: "scroll" }}
     >
       {tall && (
@@ -63,10 +64,12 @@ export function StylePreview({ a, room, withFloor = false, tall = false, season 
       <div className={`shelf-unit relative z-[1] w-full max-w-[150px] ${structure === "case" ? "" : "mb-2"}`} data-structure={structure} style={structure === "case" ? { padding: "0 6px" } : { paddingTop: 12 }}>
         <div className="unit-cap" />
         {structure === "case" && <div className="case-top" style={{ height: 7, margin: "0 -6px" }} />}
-        {row(0)}
-        <div className="plank" style={{ height: 6, marginBottom: structure === "case" ? 0 : 12 }} />
-        {row(1)}
-        {structure !== "case" && <div className="plank" style={{ height: 6, marginBottom: 0 }} />}
+        {Array.from({ length: rows }, (_, i) => (
+          <Fragment key={i}>
+            {row(i % 2)}
+            {(structure !== "case" || i < rows - 1) && <div className="plank" style={{ height: 6, marginBottom: structure === "case" || i === rows - 1 ? 0 : 12 }} />}
+          </Fragment>
+        ))}
         {structure === "case" && <div className="case-base" style={{ height: 8, margin: "0 -6px" }} />}
       </div>
       {withFloor && (
@@ -91,7 +94,7 @@ const TABS: { id: EditorTab; label: string; icon: string }[] = [
  * Room styles are starting points; every choice here layers on top of the style.
  */
 export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { profile, shelves, books, decor, setShelfStyle, setRoom, addDecor, removeDecor, renameShelf } = useLibrary();
+  const { profile, shelves, books, decor, setShelfStyle, setRoom, addDecor, removeDecor, renameShelf, addShelf, deleteShelf, itemsByShelf } = useLibrary();
   const finished = finishedCount(books);
   const current = aestheticOf(profile?.shelf_style);
   const room = profile?.room ?? null;
@@ -112,6 +115,25 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
   };
 
   const pick = (patch: Partial<RoomSettings>) => setRoom(patch);
+
+  // Choosing 4 means four shelves together in one bookcase, so add the missing ones. Going back down
+  // takes away the spare ones again, but only if they're empty and were never renamed.
+  const resizing = useRef(false);
+  const pickPerCase = async (n: 2 | 3 | 4) => {
+    if (resizing.current) return;
+    resizing.current = true;
+    try {
+      await pick({ perCase: n === 3 ? undefined : n });
+      for (let i = shelves.length; i < n; i++) if (!(await addShelf(`Shelf ${i + 1}`))) break;
+      for (let i = shelves.length - 1; i >= n; i--) {
+        const sh = shelves[i];
+        if (!/^Shelf \d+$/.test(sh.name) || sh.description || itemsByShelf.get(sh.id)?.length) break;
+        await deleteShelf(sh.id);
+      }
+    } finally {
+      resizing.current = false;
+    }
+  };
   const season = useSeason(room);
   const sound = useRoomSound();
   const coming = nextFestival(new Date());
@@ -219,14 +241,14 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
                   type="button"
                   role="radio"
                   aria-checked={perCaseOf(room) === n}
-                  onClick={() => pick({ perCase: n === 3 ? undefined : n })}
+                  onClick={() => pickPerCase(n)}
                   className={`rounded-full px-5 py-2 text-sm ${perCaseOf(room) === n ? "bg-accent text-accent-ink" : "text-ink-soft hover:text-ink"}`}
                 >
                   {n}
                 </button>
               ))}
             </div>
-            <p className="mt-1.5 text-sm text-ink-soft">When a bookcase fills up, the next one starts with this many shelves.</p>
+            <p className="mt-1.5 text-sm text-ink-soft">These stand together in one bookcase. Shelves never fill up: swipe along one to see more.</p>
           </fieldset>
 
           <fieldset>
