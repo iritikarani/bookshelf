@@ -22,7 +22,6 @@ export interface RoomEntry {
 }
 
 export const FIRST_ROOM_NAME = "My room";
-export const MAX_ROOMS = 8;
 
 interface LibraryContextValue {
   user: AuthUser | null;
