@@ -5,6 +5,7 @@ import { EXAMPLE_BOOKS, EXAMPLE_ITEMS, EXAMPLE_SHELF, isExample } from "@/lib/ex
 import { LibraryProvider, useLibrary } from "@/lib/library";
 import { store } from "@/lib/store";
 import { summary } from "@/lib/stats";
+import { AddShelfButton } from "./AddShelfButton";
 import { perCaseOf, roomAttrs, roomStyle, structureOf } from "@/lib/room";
 import { useRoomClock, useSeason } from "@/lib/useClock";
 import { aestheticOf } from "@/lib/themes";
@@ -354,6 +355,11 @@ function AppInner() {
                     />
                   )}
                 </RoomScene>
+                {!showExamples && (
+                  <div className="mt-4 flex justify-center">
+                    <AddShelfButton />
+                  </div>
+                )}
               </>
             )}
 

@@ -31,6 +31,7 @@ import { useSeason } from "@/lib/useClock";
 import { SEASONS, nextFestival } from "@/lib/seasons";
 import { SOUNDS, soundFor, useRoomSound, type SoundKind } from "@/lib/sound";
 import { Sheet } from "./Sheet";
+import { AddShelfButton } from "./AddShelfButton";
 
 const SPINES = ["#f2c4c0", "#c8cbf0", "#f3e3a2", "#bfe3cf", "#bfd8ee", "#ecc5dc", "#e6dccb"];
 
@@ -271,6 +272,7 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
                 </li>
               ))}
             </ul>
+            <AddShelfButton className="mt-2" />
             <p className="mt-1.5 text-sm text-ink-soft">Named shelves show their name on the wood. Add, reorder or remove shelves in ••• → Edit shelves.</p>
           </fieldset>
         </div>
