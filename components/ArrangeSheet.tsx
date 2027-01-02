@@ -248,7 +248,7 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
                 </button>
               ))}
             </div>
-            <p className="mt-1.5 text-sm text-ink-soft">These stand together in one bookcase. When it fills up, a new one starts.</p>
+            <p className="mt-1.5 text-sm text-ink-soft">These stand together in one bookcase. Shelves never fill up: swipe along one to see more.</p>
           </fieldset>
 
           <fieldset>
