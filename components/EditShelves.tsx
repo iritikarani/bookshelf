@@ -1,5 +1,6 @@
 "use client";
 
+import { AddShelfButton } from "./AddShelfButton";
 import { useState } from "react";
 import { useLibrary } from "@/lib/library";
 import { authorKey, firstAuthor } from "@/lib/stats";
@@ -165,6 +166,7 @@ export function EditShelves({ open, onClose }: { open: boolean; onClose: () => v
           <PlusIcon width={16} height={16} /> Add
         </button>
       </form>
+      <AddShelfButton className="mt-2" />
       <div className="mt-3 flex flex-wrap gap-1.5">
         {["Comfort Reads", "Books That Broke Me", `${new Date().getFullYear()} TBR`, "Fantasy Corner", "Romance", "Books I Want To Reread"].map((idea) => (
           <button key={idea} type="button" className="rounded-full border border-line px-3 py-1.5 text-sm text-ink-soft hover:border-accent hover:text-accent" onClick={() => setNewName(idea)}>
