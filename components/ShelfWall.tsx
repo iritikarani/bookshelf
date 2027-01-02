@@ -16,6 +16,7 @@ import {
   type DragMoveEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import { isAutoShelfName } from "@/lib/shelfNames";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { playBookSound } from "@/lib/bookSounds";
@@ -73,10 +74,6 @@ const collision: CollisionDetection = (args) => {
   }
   return rectIntersection(args);
 };
-
-/** Names that only describe position ("Top shelf", "Shelf 4") or the demo; these stay off the visible shelf. */
-const PLAIN_SHELF_NAMES = new Set(["top shelf", "middle shelf", "bottom shelf", "example shelf"]);
-const isPlainShelfName = (name: string) => PLAIN_SHELF_NAMES.has(name.trim().toLowerCase()) || /^shelf \d+$/i.test(name.trim());
 
 const coverSize = (book: Pick<Book, "pages">): CSSProperties => ({
   width: "var(--cover-w)",
@@ -343,7 +340,7 @@ function ShelfRow({
   const { setNodeRef, isOver } = useDroppable({ id: `shelf:${shelf.id}`, data: { shelfId: shelf.id }, disabled: readOnly });
   const headingId = `shelf-${shelf.id}-name`;
   // A real shelf doesn't say "top shelf". Only names the reader chose are shown on the wood.
-  const showName = !isPlainShelfName(shelf.name);
+  const showName = !isAutoShelfName(shelf.name) && shelf.name.trim().toLowerCase() !== "example shelf";
   const description = shelf.description?.trim() || null;
   const rowRef = useRef<HTMLDivElement | null>(null);
   useGlide(rowRef);

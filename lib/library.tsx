@@ -1,5 +1,6 @@
 "use client";
 
+import { isAutoShelfName, ordinalShelfName } from "./shelfNames";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { store, type LibraryData, type PositionUpdate } from "./store";
 import type { ProfilePatch } from "./store/types";
@@ -550,7 +551,19 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       setData((d) => (d ? { ...d, shelves: [...d.shelves, shelf] } : d));
       // Callers may add a book to it straight away, before React re-renders.
       if (dataRef.current) dataRef.current = { ...dataRef.current, shelves: [...dataRef.current.shelves, shelf] };
-      return shelf;
+
+      // Renumber the shelves in this room that the reader hasn't named: First shelf, Second shelf…
+      const renamed = (dataRef.current?.shelves ?? [])
+        .filter((s) => (s.room_id ?? null) === (shelf.room_id ?? null))
+        .sort((a, b) => a.position - b.position)
+        .flatMap((s, i) => (isAutoShelfName(s.name) && s.name !== ordinalShelfName(i + 1) ? [{ id: s.id, name: ordinalShelfName(i + 1) }] : []));
+      if (renamed.length) {
+        const apply = (rows: Shelf[]) => rows.map((s) => ({ ...s, name: renamed.find((r) => r.id === s.id)?.name ?? s.name }));
+        await store.updateShelves(renamed);
+        setData((d) => (d ? { ...d, shelves: apply(d.shelves) } : d));
+        if (dataRef.current) dataRef.current = { ...dataRef.current, shelves: apply(dataRef.current.shelves) };
+      }
+      return { ...shelf, name: renamed.find((r) => r.id === shelf.id)?.name ?? shelf.name };
     } catch (e) {
       fail(e, "Couldn't add that shelf.");
       return null;

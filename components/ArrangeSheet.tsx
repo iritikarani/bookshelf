@@ -32,6 +32,7 @@ import { SEASONS, nextFestival } from "@/lib/seasons";
 import { SOUNDS, soundFor, useRoomSound, type SoundKind } from "@/lib/sound";
 import { Sheet } from "./Sheet";
 import { AddShelfButton } from "./AddShelfButton";
+import { isAutoShelfName, ordinalShelfName } from "@/lib/shelfNames";
 
 const SPINES = ["#f2c4c0", "#c8cbf0", "#f3e3a2", "#bfe3cf", "#bfd8ee", "#ecc5dc", "#e6dccb"];
 
@@ -125,10 +126,10 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
     resizing.current = true;
     try {
       await pick({ perCase: n === 3 ? undefined : n });
-      for (let i = shelves.length; i < n; i++) if (!(await addShelf(`Shelf ${i + 1}`))) break;
-      for (let i = shelves.length - 1; i >= n; i--) {
+      for (let i = shelves.length; i < n; i++) if (!(await addShelf(ordinalShelfName(i + 1)))) break;
+      for (let i = shelves.length - 1; i >= Math.max(n, 3); i--) {
         const sh = shelves[i];
-        if (!/^Shelf \d+$/.test(sh.name) || sh.description || itemsByShelf.get(sh.id)?.length) break;
+        if (!isAutoShelfName(sh.name) || sh.description || itemsByShelf.get(sh.id)?.length) break;
         await deleteShelf(sh.id);
       }
     } finally {
