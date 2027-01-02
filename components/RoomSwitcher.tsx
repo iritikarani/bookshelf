@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { MAX_ROOMS, useLibrary, type RoomEntry } from "@/lib/library";
+import { useLibrary, type RoomEntry } from "@/lib/library";
 import { finishedCount, isUnlocked, rewardFor } from "@/lib/rewards";
 import { AESTHETICS, aestheticOf } from "@/lib/themes";
 import type { ShelfStyle } from "@/lib/types";
@@ -62,7 +62,7 @@ export function RoomSwitcher() {
   const [editing, setEditing] = useState<RoomEntry | null>(null);
   return (
     <>
-      <RoomTabs rooms={rooms} active={activeRoomId} onPick={setActiveRoom} onAdd={rooms.length < MAX_ROOMS ? () => setAdding(true) : undefined} onEdit={setEditing} />
+      <RoomTabs rooms={rooms} active={activeRoomId} onPick={setActiveRoom} onAdd={() => setAdding(true)} onEdit={setEditing} />
       <NewRoomSheet open={adding} onClose={() => setAdding(false)} onCreate={addRoom} count={rooms.length} finished={finishedCount(books)} />
       <EditRoomSheet
         room={editing}
@@ -142,7 +142,7 @@ function NewRoomSheet({ open, onClose, onCreate, count, finished }: { open: bool
         <button type="submit" className="btn-primary w-full" disabled={!name.trim() || busy}>
           {busy ? "Building your room…" : `Make ${name.trim() ? `“${name.trim()}”` : "the room"}`}
         </button>
-        <p className="text-center text-xs text-ink-soft">Room {count + 1} of up to {MAX_ROOMS}</p>
+        <p className="text-center text-xs text-ink-soft">Room {count + 1}</p>
       </form>
     </Sheet>
   );
