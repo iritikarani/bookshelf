@@ -31,6 +31,8 @@ import { useSeason } from "@/lib/useClock";
 import { SEASONS, nextFestival } from "@/lib/seasons";
 import { SOUNDS, soundFor, useRoomSound, type SoundKind } from "@/lib/sound";
 import { Sheet } from "./Sheet";
+import { AddShelfButton } from "./AddShelfButton";
+import { isAutoShelfName, ordinalShelfName } from "@/lib/shelfNames";
 
 const SPINES = ["#f2c4c0", "#c8cbf0", "#f3e3a2", "#bfe3cf", "#bfd8ee", "#ecc5dc", "#e6dccb"];
 
@@ -124,10 +126,10 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
     resizing.current = true;
     try {
       await pick({ perCase: n === 3 ? undefined : n });
-      for (let i = shelves.length; i < n; i++) if (!(await addShelf(`Shelf ${i + 1}`))) break;
-      for (let i = shelves.length - 1; i >= n; i--) {
+      for (let i = shelves.length; i < n; i++) if (!(await addShelf(ordinalShelfName(i + 1)))) break;
+      for (let i = shelves.length - 1; i >= Math.max(n, 3); i--) {
         const sh = shelves[i];
-        if (!/^Shelf \d+$/.test(sh.name) || sh.description || itemsByShelf.get(sh.id)?.length) break;
+        if (!isAutoShelfName(sh.name) || sh.description || itemsByShelf.get(sh.id)?.length) break;
         await deleteShelf(sh.id);
       }
     } finally {
@@ -233,8 +235,8 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
           <SwatchRow label="Wood or paint" options={FINISHES} value={room?.finish} onPick={(finish) => pick({ finish })} />
 
           <fieldset>
-            <legend className="label">Shelves in each bookcase</legend>
-            <div className="inline-flex rounded-full border border-line p-1" role="radiogroup" aria-label="Shelves in each bookcase">
+            <legend className="label">Shelves to start with</legend>
+            <div className="inline-flex rounded-full border border-line p-1" role="radiogroup" aria-label="Shelves to start with">
               {([2, 3, 4] as const).map((n) => (
                 <button
                   key={n}
@@ -248,7 +250,7 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
                 </button>
               ))}
             </div>
-            <p className="mt-1.5 text-sm text-ink-soft">These stand together in one bookcase. Shelves never fill up: swipe along one to see more.</p>
+            <p className="mt-1.5 text-sm text-ink-soft">They stand together in one bookcase. Any shelf you add later goes underneath.</p>
           </fieldset>
 
           <fieldset>
@@ -271,6 +273,7 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
                 </li>
               ))}
             </ul>
+            <AddShelfButton className="mt-2" />
             <p className="mt-1.5 text-sm text-ink-soft">Named shelves show their name on the wood. Add, reorder or remove shelves in ••• → Edit shelves.</p>
           </fieldset>
         </div>
