@@ -233,8 +233,8 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
           <SwatchRow label="Wood or paint" options={FINISHES} value={room?.finish} onPick={(finish) => pick({ finish })} />
 
           <fieldset>
-            <legend className="label">Shelves in each bookcase</legend>
-            <div className="inline-flex rounded-full border border-line p-1" role="radiogroup" aria-label="Shelves in each bookcase">
+            <legend className="label">Shelves to start with</legend>
+            <div className="inline-flex rounded-full border border-line p-1" role="radiogroup" aria-label="Shelves to start with">
               {([2, 3, 4] as const).map((n) => (
                 <button
                   key={n}
@@ -248,7 +248,7 @@ export function ArrangeSheet({ open, onClose }: { open: boolean; onClose: () => 
                 </button>
               ))}
             </div>
-            <p className="mt-1.5 text-sm text-ink-soft">These stand together in one bookcase. Shelves never fill up: swipe along one to see more.</p>
+            <p className="mt-1.5 text-sm text-ink-soft">They stand together in one bookcase. Any shelf you add later goes underneath.</p>
           </fieldset>
 
           <fieldset>

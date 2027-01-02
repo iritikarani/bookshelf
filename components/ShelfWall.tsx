@@ -204,7 +204,8 @@ export function ShelfWall({ shelves, itemsByShelf, structure, onOpenBook, onOpen
     onMove?.(item.id, target.shelfId, index);
   };
 
-  const cases = toBookcases(shelves, perCase);
+  // On screen there is one bookcase that grows downwards. Only the share image splits it up.
+  const cases = stacked ? toBookcases(shelves, perCase) : [shelves];
   const renderCase = (group: Shelf[]) => (
     <div className="shelf-unit" data-structure={structure}>
       <div className="unit-cap" aria-hidden />
@@ -239,10 +240,8 @@ export function ShelfWall({ shelves, itemsByShelf, structure, onOpenBook, onOpen
     >
       {cases.length <= 1 ? (
         renderCase(shelves)
-      ) : stacked ? (
-        <div className="space-y-8">{cases.map((group, i) => <div key={i}>{renderCase(group)}</div>)}</div>
       ) : (
-        <Bookcases count={cases.length}>{cases.map((group) => renderCase(group))}</Bookcases>
+        <div className="space-y-8">{cases.map((group, i) => <div key={i}>{renderCase(group)}</div>)}</div>
       )}
       {structure === "case" && floor && <div className="room-floor" aria-hidden />}
     </div>
@@ -281,51 +280,13 @@ export function ShelfWall({ shelves, itemsByShelf, structure, onOpenBook, onOpen
   );
 }
 
-/** How many shelves one bookcase holds. When they're all full, a new bookcase is added. */
+/** How many shelves a bookcase starts with (and how many go in each panel of the share image). */
 export const SHELVES_PER_BOOKCASE = 3;
 
 function toBookcases(shelves: Shelf[], perCase: number): Shelf[][] {
   const out: Shelf[][] = [];
   for (let i = 0; i < shelves.length; i += perCase) out.push(shelves.slice(i, i + perCase));
   return out;
-}
-
-/** Bookcases stand side by side; one fills the view at a time, and you swipe (or tap the arrows) to the next. */
-function Bookcases({ count, children }: { count: number; children: ReactNode[] }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [current, setCurrent] = useState(0);
-
-  const onScroll = () => {
-    const el = ref.current;
-    if (el) setCurrent(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
-  };
-  const go = (i: number) => {
-    const el = ref.current;
-    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
-  };
-
-  return (
-    <div>
-      <div className="mb-3 flex items-center justify-center gap-3 text-sm">
-        <button type="button" onClick={() => go(current - 1)} disabled={current === 0} className="rounded-full bg-paper/80 px-3 py-1 shadow ring-1 ring-line disabled:opacity-40" aria-label="Previous bookcase">
-          ←
-        </button>
-        <span className="rounded-full bg-paper/80 px-3 py-1 font-medium shadow ring-1 ring-line" aria-live="polite">
-          Bookcase {current + 1} of {count}
-        </span>
-        <button type="button" onClick={() => go(current + 1)} disabled={current >= count - 1} className="rounded-full bg-paper/80 px-3 py-1 shadow ring-1 ring-line disabled:opacity-40" aria-label="Next bookcase">
-          →
-        </button>
-      </div>
-      <div ref={ref} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto" aria-label="Bookcases">
-        {children.map((c, i) => (
-          <section key={i} aria-label={`Bookcase ${i + 1} of ${count}`} className="w-full shrink-0 snap-start">
-            {c}
-          </section>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 function ItemVisual({ item }: { item: ShelfItem }) {
